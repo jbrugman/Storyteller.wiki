@@ -15,6 +15,7 @@ Rather than relying on heavy frameworks like Spring Boot or Quarkus, it is delib
 * **[Installation & Running](Installation-&-Running)**: Prerequisites, Maven packaging, native builds, and run commands.
 * **[Configuration & Hardware Guide](Configuration-&-Hardware-Guide)**: Hardware fit tables, memory usage, local model setup, and `.config` parameters.
 * **[Architecture & Shortcuts](Architecture-&-Shortcuts)**: Terminal key bindings, command reference, prompt assembly, and package layout.
+* **[Changelog](Changelog)** 
 
 ---
 *Repository: [jbrugman/Assistant](https://github.com/jbrugman/Assistant)*
