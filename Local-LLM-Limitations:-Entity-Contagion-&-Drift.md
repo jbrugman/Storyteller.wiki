@@ -1,125 +1,183 @@
-While open-source local LLMs (even in the mid-weight 26B–35B parameter range) have improved drastically, they still hit hard architectural and capacity ceilings when tracking detailed, multi-entity states over long contexts.
+# Local LLM Limitations: Entity Contagion & Drift
+
+Local LLMs can produce strong narrative prose while still struggling with entity consistency, lexical stability, long-context retrieval, instruction adherence, and local inference constraints. These limitations vary by model, quantization method, inference backend, prompt structure, and decoding configuration.
+
+This page describes five commonly observed failure classes, explains what can be stated about them without treating speculative internal mechanisms as established facts, and lists practical mitigations.
+
+---
 
 ## 1. Entity Contagion & Feature Bleeding
 
-Entity Contagion & Latent Feature Bleeding - In mid-weight local LLMs (26B–35B), entity tracking relies on dynamic attention routing across context windows. When narrative tokens intervene between an entity and its assigned attributes, attention weights decay. When the model encounters overlapping semantic concepts (e.g., music, relationships, male leads), a failure mode called Entity Contagion (or Latent Feature Bleeding) occurs.
+### The Problem
 
-Rather than maintaining a isolated database of characters, the model calculates the next token based on statistical proximity. The associative bridge between `Band -> Guitarist -> Male Character collapses` into the most active entity in the working memory.Illustrative Example: 
+During multi-character storytelling, a model may incorrectly transfer an attribute, possession, relationship, action, or role from one entity to another. This observable failure is sometimes informally described as *entity contagion*, *entity bleeding*, or *feature bleeding*.
 
-### The Drift Pipeline1. 
+- **Example:** The prompt defines *Chris* as the guitarist and *Mike* as a childhood friend who does not play music. After a scene set at a music venue, the model generates:
 
-### Defined System State (Initial Schema)
-```yaml
-Chris:   [Role: Guitarist, Band Member]
-Mike:    [Role: Childhood Friend, Non-Musician]
-Valerie: [Role: Lead/Protagonist]
-```
+  > *“Mike adjusted the strap of his guitar and smiled at Valerie as she approached.”*
 
-### Context Narrative Input
+The output assigns Chris's established role to Mike. The error does not prove that a literal “floating trait” moved inside the model; that language is only a conceptual description of the observed result.
 
-> Valerie stepped off the stage, her heart still pounding from the set. The guitars had sounded incredible tonight. She grabbed a water bottle and saw Mike standing near the exit..."
+### Conceptual Drift Pipeline
 
-### Internal Transformer Activation (The Drift Sequence)
+The following diagram illustrates the externally visible failure. It is not a representation of measured internal model activations.
 
 ```mermaid
-graph TD
-    Sub1[Chris = Guitarist] -->|Decay over Distance| Trait[Floating Trait: Guitarist]
-    Context[Valerie thinks of Mike...] --> Subject[Active Subject: Mike]
-
-    Trait -->|Attention Bleeding| Bridge[High Token Proximity]
-    Subject -->|Direct Context Proximity| Bridge
-
-    Bridge -->|Faulty Binding| Result[Failure: Mike becomes Guitarist]
+flowchart TD
+    A[Established canon: Chris is the guitarist] --> C[Longer narrative context]
+    B[Established canon: Mike is not a musician] --> C
+    C --> D[Mike becomes the active subject near music-related text]
+    D --> E[Generation assigns the guitar-related action to Mike]
+    E --> F[Entity-consistency failure]
 ```
 
-###  Model Generation & Failure Output
+### Why It Can Happen
 
-Mechanism: As the model decodes the scene involving Mike, the high-activation latent features for [Band] and [Guitarist] are floating unanchored in short-term context memory. Because Mike is the active subject, the attention mechanism erroneously binds these floating traits to him.
+- **No built-in entity database:** A base language model does not maintain a transactional character database. It generates each next token from the supplied context and its learned parameters.
+- **Context-sensitive retrieval:** Character facts may be retrieved less reliably when they are distant, surrounded by competing details, or expressed ambiguously.
+- **Learned associations:** Patterns learned during training can influence a continuation when the supplied constraints are weak, conflicting, or insufficiently salient.
+- **No automatic semantic verification:** Autoregressive generation does not inherently include a separate pass that compares every generated attribute with an external source of truth.
+- **Model scale is not a guarantee:** Larger parameter counts can improve capability, but do not guarantee consistent entity tracking in every prompt or generation.
 
-Resulting Output:
+### Potential Mitigations
 
-> "Mike adjusted the strap of his guitar and smiled at Valerie as she approached." (Failure: Chris's role permanently bled into Mike's entity state).
+- Keep character definitions explicit, compact, and unambiguous.
+- Maintain canonical state outside the model and include the relevant state in each request.
+- Limit unrelated raw history and summarize older events.
+- Validate candidate responses against explicit character constraints before displaying or persisting them.
+- Prefer semantic validation over regexes for relationship, ownership, role, or continuity checks; regexes are suitable only for narrowly defined textual patterns.
 
-Key Technical Takeaways 
-- *Positional Distance vs. Semantic Association*: The model prioritizes immediate proximity of entities (`Mike`) over distant structured constraints (`Chris = Guitarist`).
+### Storyteller Coverage
 
-- *Soft Bounding Failures*: Negative rules (e.g., "Do not make Mike the guitarist") fail because transformer attention attends heavily to the words Mike and Guitarist, inadvertently reinforcing the incorrect connection.
+Storyteller includes `fixed_protagonists.yml` and `canonical-state.yaml` in the combined system message used for story generation. When validation is enabled, `ResponseGuard` performs a synchronous validator pass against the supplied rules and fixed-protagonist constraints and can return an `ALLOW` or `REPLACE` decision.
 
-- *Limited Parameter Capacity for Entity Mapping*: A 26B/35B model has a restricted number of attention heads dedicated to high-dimensional state tracking. When storing complex YAML-like relational trees, the model frequently suffers from "entity bleeding," where attributes (e.g., "guitarist") disconnect from their primary entity ("Chris") and attach to the most active subject in the immediate generation window ("Mike").
-
-- *Superficial Context Retrieval (Lost in the Middle)*: Local models often process system prompts or long YAML blocks as background tokens rather than strict database constraints. Information tucked in the middle of long prompts gets diluted by the attention mechanism, causing the model to prioritize conversational flow and local token probability over hard structured data.
-
-- *Instruction Drift & Rule Overriding*: System prompts and explicit guardrails are soft constraints in transformers, not hard programming rules. Under creative text generation, auto-regressive decoding favors narrative momentum and high-probability language patterns over strict negative constraints, rendering system rules ineffective over extended outputs.
-
-- *Supervised Fine-Tuning (SFT) Bias*: Most local models are heavily fine-tuned on general storytelling or chat datasets where common tropes (e.g., "the male lead is in the band") are mathematically overrepresented. When a model experiences even a slight drop in attention accuracy, it defaults to these training tropes.
-
-- *Lack of Active State-Verification*: Unlike multi-agent enterprise setups, local models generate output in a single forward pass. They lack built-in secondary checking passes to validate generated attributes against the source schema before outputting text.
-
-## Potential Mitigations
-
-*Flatten the State Schema*: Instead of nested YAML structures, use explicit, flat sentences in the context (e.g., `"Chris is the ONLY guitarist in the band. Mike is NOT a guitarist."`).
-
-*Pre-fill / Post-Processing Logic*: Run a lightweight secondary local pass (e.g., a fast 8B model or regex validator) specifically tuned to flag character trait inconsistencies before displaying the output.
+The validator does not currently receive `canonical-state.yaml`. It can therefore enforce explicit rules and fixed-protagonist constraints, but cannot directly validate every fact stored only in canonical state.
 
 ---
 
-## 2. Lexical Drift & Quantization Noise
+## 2. Lexical Corruption & Quantization Noise
 
-Beyond logic and state tracking errors, local models—especially quantized variants (e.g., 6-bit or 4-bit)—frequently suffer from token corruption and word-level hallucinations (e.g., generating "she knitted her highbrows" or "she furrowed her eyebrows wish" instead of "she furrowed her eyebrows").
+### The Problem
 
-### Why this happens:
+Aggressive weight quantization reduces numerical precision and can increase generation errors. Depending on the model, quantization method, inference backend, and decoding configuration, this may appear as malformed wording, inappropriate token choices, repetition, or less coherent prose.
 
-- *Loss of Precision in Embeddings (Quantization Impact)*: Compressing a model to 6-bit rounds off fine-grained probability weights. The subtle mathematical distance between related subword tokens shrinks, causing the model to accidentally swap a correct token for a visually or semantically neighboring one.
+- **Example:** Instead of generating *“She furrowed her eyebrows in frustration,”* a heavily quantized model might generate:
 
-- *Subword Tokenization Glitches*: LLMs do not output full words; they predict subword fragments (tokens). If the activation weight for the correct fragment (e.g., `-brows`) dips even slightly, the decoding algorithm picks an adjacent high-probability fragment (e.g., `-wish` or `-high`), breaking the word or phrase mid-generation.
+  > *“She furrowed her highbrows in frustration”* or *“She furrowed her eyebrows wish.”*
 
-- *Sampling/Temperature Noise(: Even low sampling temperatures ($T = 0.7$) combined with Top-P/Top-K can accidentally push a corrupted token to the top of the probability queue if the model's confidence in the correct token drops slightly or decays.
+Quantization approximates model weights at lower precision. Its effects propagate through the network and cannot generally be attributed to a specific change in subword-embedding distances or to tokens being mathematically “adjacent.”
 
 ### Potential Mitigations
-- *Upgrade Quantization Precision:* Upgrade from lower-precision formats to **Q8_0** or unquantized **FP16** if your VRAM allows it. Higher precision restores the fine mathematical distances between subword token embeddings.
-- *Tweak Decoding Parameters:* Lower the **Temperature** (e.g., `0.2` – `0.5`) and tighten **Top-P / Min-P** settings. This restricts the candidate token pool and prevents low-probability, corrupted subwords from creeping into the output stream.
-- *Repetition & Bad-Words Penalty:* Increase the `repetition_penalty` slightly or apply a **frequency/presence penalty** to stop the model from repeating a glitched token sequence once it begins.
-- *System Prompt Constraints:* Add explicit style rules in the system prompt emphasizing formal grammar and vocabulary (e.g., *"Maintain strict adherence to proper grammar, real dictionary words, and precise character anatomy descriptions"*).
-- *Automated Post-Processing Pass:* Implement a fast post-processing regex or dictionary filter (like *Hunspell* or *LanguageTool*), or run a lightweight secondary LLM pass (e.g., a fast 8B model) dedicated exclusively to proofreading and fixing corrupted tokens before rendering the final text.
+
+- Evaluate quantizations empirically with representative prompts; quality differences depend on the model and quantization method.
+- Use a higher-precision model representation when the measured quality improvement justifies the additional memory and compute cost.
+- Tune decoding settings for the selected model, while recognizing that sampling changes do not repair quantization error in the weights.
+- Apply spelling, grammar, or semantic post-processing only when its risk of altering intentional prose is acceptable.
+
+### Storyteller Coverage
+
+Storyteller does not attempt to detect or correct lexical errors in generated story text.
+
+`ResponseSanitizer` trims responses and decodes visible JSON-style escape sequences, but does not perform spelling, grammar, dictionary, or semantic correction. The validator checks explicit story rules and fixed-protagonist constraints; it is not designed to detect lexical corruption.
+
+Any lexical degradation introduced by the selected model, quantization method, inference backend, or decoding configuration may therefore remain present in the final response.
 
 ---
 
-## 3. Context Degradation ("Lost in the Middle")
+## 3. Context Degradation (“Lost in the Middle”)
 
-Even when a local model supports large context windows (e.g., 32k to 128k tokens), its ability to recall specific facts hidden deep within that context degrades significantly. This is commonly known as the **Needle in a Haystack (NIAH)** retrieval decay.
+### The Problem
 
-### Why This Happens
-- *U-Shaped Attention Curve*: Transformer attention mechanisms naturally pay higher attention to tokens at the very beginning (system prompt) and the very end (latest user turn) of the prompt window. Information placed in the middle receives exponentially lower attention weight.
-- *Context Dilution*: As the conversation grows, noisy or narrative tokens overwhelm the model’s dynamic memory, diluting key entity schemas and rules.
+Models can retrieve information less reliably when it appears deep inside a long context, particularly when relevant information is surrounded by large amounts of unrelated text. This position-dependent degradation is commonly described as the *Lost in the Middle* problem.
+
+*Needle in a Haystack* evaluations measure related retrieval behavior by placing a specific fact—the “needle”—at different positions inside a much larger context and testing whether the model can retrieve it. Performance varies by model, prompt structure, information position, and context length. Support for a large context window does not guarantee that every part of that window will be used equally reliably.
+
+- **Example:** Important rules, character details, or plot events established many turns earlier may be ignored or recalled incorrectly when they appear deep inside the assembled context.
 
 ### Potential Mitigations
-- *Dynamic Context Pruning*: Strip out old, non-essential narrative turns and keep only the latest working state and active character schemas.
-- *Anchor Key Rules at Both Ends*: Repeat critical rules or entity constraints at the very bottom of the prompt (just before the generation trigger) rather than relying solely on the system prompt at the top.
+
+- Remove irrelevant or redundant raw history.
+- Summarize older events into compact, task-relevant memory layers.
+- Maintain important structured facts in canonical state rather than relying exclusively on narrative recall.
+- Keep the most relevant recent exchanges available as raw turns.
+- Avoid contradictory copies of the same rule across multiple prompt sections.
+
+### Storyteller Coverage
+
+Storyteller avoids sending the complete raw conversation history to the model. Instead, it assembles each story request from a bounded window of recent raw turns, periodically generated memory summaries, canonical state, fixed-protagonist definitions, and the active system instructions.
+
+- **Memory Hierarchy:** Older events are periodically condensed into `recent-summary.md`, `summary.md`, and `canonical-state.yaml` after their configured batch thresholds are reached. These asynchronous derived-memory updates may temporarily lag behind the latest persisted turn.
+- **Single System Message Stacking:** Active instructions, fixed protagonists, canonical state, and summaries are assembled into one first system message. This provides a stable prompt structure, but does not guarantee that every included fact will be retrieved or followed.
+- **Recent Raw-Turn Window:** Only the most recent `chat.maxRecentTurns` story turns are included as raw conversation messages. Older turns remain persisted in `history.json` but are represented to the model through the derived-memory layers.
 
 ---
 
-## 4. Instruction Drift & Guardrail Collapse
+## 4. Instruction Drift & Guardrail Degradation
 
-In extended sessions or multi-turn storytelling, local models exhibit **Instruction Drift**. System prompts, negative rules (e.g., *"Never write from X perspective"*), and structural output constraints gradually collapse as the conversation lengthens.
+### The Problem
 
-### Why This Happens
-- *Autoregressive Bias*: The model predicts text based on the entire preceding context. As the context fills with narrative prose, the statistical momentum of the *story text* overwhelms the static instructions in the *system prompt*.
-- *Lack of Hard Constraints*: System prompts are soft probabilistic weights, not compiled code. Under creative generation, the model prioritizes narrative continuity over rule compliance.
+During extended roleplay or storytelling sessions, accumulated narrative context can reduce the model's adherence to earlier instructions. Constraints such as *“Never speak as the user”* may be followed less consistently as the prompt grows and the generated narrative establishes competing patterns.
+
+- **Example:** The model may begin writing dialogue for the user's protagonist or stop following required character formatting.
+
+System prompts influence probabilistic generation; they are not compiled program rules. This does not imply a measurable point at which instructions literally “collapse,” and drift cannot be explained solely as narrative text overpowering a system prompt.
 
 ### Potential Mitigations
-- *System Prompt Injection per Turn*: Re-inject system instructions invisibly at every turn instead of relying on a single initial system message.
-- *Structured Output Enforcers*: Use constrained sampling libraries (such as `GBNF grammars` or `Outlines`) to physically block forbidden tokens or force specific output structures at the decoding layer.
+
+- Assemble the active rules on every stateless request instead of assuming persistent model state.
+- Keep instructions concise, consistent, and free of conflicting duplicates.
+- Validate generated content against explicit semantic rules before accepting it.
+- Use constrained decoding for syntactic requirements such as valid JSON or a fixed grammar.
+- Do not treat grammar-constrained output as a guarantee of semantic rules such as perspective, character ownership, or factual consistency.
+
+### Storyteller Coverage: ⚠️ Best-Effort Mitigation
+
+Storyteller uses several best-effort safeguards to detect, limit, and recover from drift:
+
+1. **Periodic Cache-Buster Requests (`cacheBuster.interval`):** After every N persisted story turns (default: `5`), Storyteller sends a transient reset request with a unique token prepended to the system prompt. The response is discarded, and the request is not added to `history.json`.
+
+   The changed prefix prevents exact-prefix cache reuse for that individual request on cache-sensitive OpenAI-compatible backends. It does not flush the backend's cache, modify persistent model state, or guarantee that later requests will follow the rules more closely.
+
+2. **User-Triggered Resets:** `Ctrl-W` sends the same transient reset request without modifying `history.json`. When a persisted turn is available, `Ctrl-U` removes the most recent turn, sends the reset request, and restores the removed user prompt to the input buffer for editing and retrying.
+
+3. **Structured Validator Output:** When validation is enabled, `ValidationClient` requests a constrained JSON Schema response containing an `ALLOW` or `REPLACE` decision.
+
+   With `validation.outputMode=auto`, schema-constrained output is used when the backend supports it. If the backend rejects structured output, Storyteller falls back to tolerant text parsing for the remainder of the active session. Invalid, empty, or unparseable validator responses are handled using the configured fail-closed response.
+
+These safeguards reduce the impact of drift but cannot guarantee that it will not occur. Schema enforcement constrains only the validator's decision format, not the original story generation.
 
 ---
 
 ## 5. Context Window Saturation & Performance Degradation
 
-As the context length expands toward its maximum limit, local hardware faces drastic performance slowdowns and potential output degradation.
+### The Problem
 
-### Why This Happens
-- **KV-Cache Memory Pressure*: Maintaining the Key-Value (KV) cache for large contexts consumes immense VRAM. When VRAM fills up, the system offloads computations to system RAM, causing severe latency spikes (Time-To-First-Token).
-- **Attention Fragmentation*: Beyond a certain context length, attention distributions become overly diffuse, leading to repetitive loops, rambling outputs, or abrupt mid-sentence cutoffs.
+As prompt size approaches the configured context limit, KV-cache memory consumption grows with sequence length and prompt prefill becomes more expensive. On memory-constrained systems, this can cause latency spikes, reduced generation speed, backend-specific memory offloading, or swapping.
+
+- **Example:** A background memory update that overlaps with user-facing generation may cause both requests to compete for local GPU, VRAM, unified memory, or CPU resources.
+
+A larger context can also make relevant information harder to retrieve, but repetitive output, rambling, or abrupt cutoffs do not have one universal cause. They may result from model behavior, retrieval degradation, decoding settings, output-token limits, stop sequences, or backend constraints.
 
 ### Potential Mitigations
-- *Sliding Window Context*: Restrict the active context window to a manageable length (e.g., 8k–16k tokens) rather than filling the maximum theoretical limit.
-- *KV-Cache Quantization*: Quantize the KV-cache (e.g., `FP8` or `Q4_0` cache) to reduce memory overhead and maintain high token processing speeds.
+
+- Limit unnecessary raw history and redundant prompt content.
+- Summarize older context while retaining a short window of recent raw turns.
+- Configure a context size appropriate for the available hardware and model.
+- Use KV-cache quantization only when supported by the selected backend and after measuring its quality and performance trade-offs.
+- Serialize background inference jobs when concurrent local requests would exceed available compute or memory.
+
+### Storyteller Coverage
+
+Storyteller reduces prompt growth and serializes derived-memory work, but does not impose a hard token limit on the complete assembled prompt.
+
+1. **Raw-History Bounding:** `chat.maxRecentTurns` (default: `2`) restricts the number of raw narrative turns included in foreground story requests. This reduces prompt growth but does not limit the combined size of system instructions, fixed-protagonist definitions, canonical state, and summaries.
+
+2. **Sequential Derived-Memory Queue (`DerivedMemoryTaskQueue`):** After a story turn completes, Storyteller checks whether the long-term summary, recent summary, or canonical state requires an update. Eligible jobs are submitted to a single-threaded daemon queue, preventing derived-memory inference calls from running concurrently with one another.
+
+3. **Asynchronous Background Updates:** Eligible memory updates run asynchronously and sequentially, so they do not block completion of the story turn that scheduled them. A background update may still overlap with a later foreground story request when both use the same inference backend.
+
+---
+
+## Summary
+
+These failure classes describe observable behavior, not directly measured internal model states. Their severity depends on the model, prompt, context, quantization, backend, and decoding configuration. Application-level memory shaping, validation, constrained output, and workload scheduling can reduce their impact, but cannot provide absolute correctness guarantees.
