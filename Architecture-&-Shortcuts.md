@@ -25,3 +25,31 @@ backend.mlx.port=0
 backend.mlx.startupTimeoutSeconds=180
 backend.mlx.arguments=-m mlx_vlm.server --max-kv-size 32768 --max-tokens 32768
 ```
+
+## Hardware Fit At A Glance
+
+This table is a practical fit guide for local storyteller use with quantized models.
+The context ranges in the hardware columns refer to the model context window size used for this app (recommended values).
+It is meant as a quick "is this worth trying on my machine?" reference, not as a benchmark table or a hard compatibility guarantee.
+
+| Model                     | Parameters | RTX 3080 Ti 12 GB (`16K`) | RTX 4090 24 GB (`16K` to `32K`) | Mac 32 GB unified (`16K` to `32K`) | Mac 64 GB unified (`32K` to `48K`) | Practical take                                                                          |
+|---------------------------|-----------:|---------------------------|---------------------------------|------------------------------------|------------------------------------|-----------------------------------------------------------------------------------------|
+| `Qwen3-8B`                |       8.2B | Yes                       | Yes                             | Yes                                | Yes                                | Good entry-level choice                                                                 |
+| `Llama-3.1-8B-Instruct`   |         8B | Yes                       | Yes                             | Yes                                | Yes                                | Safe and practical                                                                      |
+| `Granite-3.1-8B-Instruct` |         8B | Yes                       | Yes                             | Yes                                | Yes                                | Good compact alternative                                                                |
+| `Gemma-4-12B-QAT`         |        12B | Maybe                     | Yes                             | Yes                                | Yes                                | Strong option, but `12 GB` VRAM is tight                                                |
+| `Gemma-4-26B-A4B`         |    26B A4B | No                        | Maybe                           | Maybe                              | Yes                                | Very strong option on higher-memory Apple Silicon, but too heavy for smaller GPU setups |
+
+Interpretation:
+- `Yes` means the setup is generally workable for this app at the recommended context range for that machine.
+- `Maybe` means it can work, but it is more sensitive to quantization, runtime overhead, and context length.
+- `No` means it is usually not a practical match for this storyteller use case.
+
+Note:
+On an Apple Silicon machine with enough unified memory, especially `64 GB`, `Gemma-4-26B-A4B` will often not only produce better results, but will likely also respond noticeably faster than dense `8B` or `12B` models.
+
+Practical guidance:
+- `RTX 3080 Ti 12 GB`: mainly suitable for `8B` models, and borderline for some `12B` setups.
+- `RTX 4090 24 GB`: a strong fit for `8B` and `12B` models at moderate context sizes.
+- `Mac 32 GB unified`: a good fit for `8B` and `12B` models.
+- `Mac 64 GB unified`: the most comfortable option here, with much more room for larger models and longer context windows.
