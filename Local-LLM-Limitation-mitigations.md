@@ -65,21 +65,29 @@ Storyteller completely avoids sending raw, unmanaged turn histories to the model
 
 ---
 
-## 4. Instruction Drift & Guardrail Collapse
+## 4. Instruction Drift & Guardrail Degradation
 
 ### The Problem
-During extended roleplay or storytelling, autoregressive momentum causes narrative prose to overwhelm static system rules. Negative constraints (*"Never speak as the user"*) collapse over time as the context length increases.
 
-* **Example:** The model gradually forgets its system rules and begins outputting dialogue for the user's protagonist or breaking character formatting.
+During extended roleplay or storytelling sessions, accumulated narrative context can reduce the model’s attention to earlier system instructions. As the conversation grows, constraints such as *“Never speak as the user”* may be followed less consistently.
+
+- **Example:** The model may begin writing dialogue for the user’s protagonist or stop following the required character formatting.
 
 ### Storyteller Implementation: ⚠️ Best-Effort Mitigation
-Because transformers are inherently probabilistic, instruction drift **cannot be fully eliminated** at the application layer. Storyteller applies a multi-tiered, best-effort defense to delay and limit drift:
 
-1. **Periodic Cache-Busting Resets (`cacheBuster.interval`):** Every $N$ turns (default `5`), Storyteller sends a transient request with a unique token prepended to the prompt. This deliberate prefix change encourages prefix-caching backends (like LM Studio or llama.cpp) to re-evaluate system prompt rules rather than relying entirely on stale cached attention states.
-2. **User-Triggered Manual Resets:** Shortcuts like `Ctrl-W` and `Ctrl-U` trigger an immediate transient reset-with-cache-buster to re-anchor model attention without corrupting `history.json`.
-3. **Structured Output Validator Enforcement:** The validator pass (`ValidationClient`) enforces structured output via `JSON Schema` (`validation.outputMode=auto`). Constraining the decoding sampling layer physically prevents the validator model from drifting into invalid decision formats.
+Because model output is probabilistic, instruction drift cannot be eliminated entirely at the application layer. Storyteller uses several best-effort safeguards to detect, limit, and recover from drift:
 
-* **Remaining Risk:** In very long storytelling sessions, high-probability narrative tropes can still occasionally override system prompt constraints, requiring a manual `Ctrl-W` or `Ctrl-U` reset from the user.
+1. **Periodic Cache-Buster Requests (`cacheBuster.interval`):** After every N persisted story turns (default: `5`), Storyteller sends a transient reset request with a unique token prepended to the system prompt. The response is discarded, and the request is not added to `history.json`.
+
+   The changed prefix prevents exact-prefix cache reuse for that individual request on cache-sensitive OpenAI-compatible backends. It does not flush the backend’s cache, modify persistent model state, or guarantee that later requests will follow the rules more closely.
+
+2. **User-Triggered Resets:** `Ctrl-W` sends the same transient reset request without modifying `history.json`. `Ctrl-U` removes the most recent persisted turn, sends the reset request, and restores the removed user prompt to the input buffer for editing and retrying.
+
+3. **Structured Validator Output:** When validation is enabled, `ValidationClient` requests a constrained JSON Schema response containing an `ALLOW` or `REPLACE` decision.
+
+   With `validation.outputMode=auto`, schema-constrained output is used when the backend supports it. If the backend rejects structured output, Storyteller falls back to tolerant text parsing for the remainder of the active session. Invalid, empty, or unparseable validator responses are handled using the configured fail-closed response.
+
+- **Remaining Risk:** These safeguards reduce the impact of instruction drift but cannot guarantee that it will not occur. Cache-buster requests do not constitute a documented KV-cache flush, and schema enforcement constrains only the validator’s decision format—not the original story generation. In long sessions, users may still need to use `Ctrl-W` or `Ctrl-U` when drift becomes visible.
 
 ---
 
