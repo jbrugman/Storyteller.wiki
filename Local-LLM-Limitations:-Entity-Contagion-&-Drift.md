@@ -1,12 +1,12 @@
 While open-source local LLMs (even in the mid-weight 26B–35B parameter range) have improved drastically, they still hit hard architectural and capacity ceilings when tracking detailed, multi-entity states over long contexts.
 
-## The Core Problem: Entity Contagion & Feature Bleeding
+## 1. Entity Contagion & Feature Bleeding
 
 Entity Contagion & Latent Feature BleedingIn mid-weight local LLMs (26B–35B), entity tracking relies on dynamic attention routing across context windows. When narrative tokens intervene between an entity and its assigned attributes, attention weights decay. When the model encounters overlapping semantic concepts (e.g., music, relationships, male leads), a failure mode called Entity Contagion (or Latent Feature Bleeding) occurs.
 
 Rather than maintaining a isolated database of characters, the model calculates the next token based on statistical proximity. The associative bridge between `Band -> Guitarist -> Male Character collapses` into the most active entity in the working memory.Illustrative Example: 
 
-## The Drift Pipeline1. 
+### The Drift Pipeline1. 
 
 ### Defined System State (Initial Schema)
 ```yaml
@@ -61,9 +61,9 @@ Key Technical Takeaways
 
 *Pre-fill / Post-Processing Logic*: Run a lightweight secondary local pass (e.g., a fast 8B model or regex validator) specifically tuned to flag character trait inconsistencies before displaying the output.
 
-----
+---
 
-## Lexical Drift & Quantization Noise
+## 2. Lexical Drift & Quantization Noise
 
 Beyond logic and state tracking errors, local models—especially quantized variants (e.g., 6-bit or 4-bit)—frequently suffer from token corruption and word-level hallucinations (e.g., generating "she knitted her highbrows" or "she furrowed her eyebrows wish" instead of "she furrowed her eyebrows").
 
@@ -81,3 +81,45 @@ Beyond logic and state tracking errors, local models—especially quantized vari
 - *Repetition & Bad-Words Penalty:* Increase the `repetition_penalty` slightly or apply a **frequency/presence penalty** to stop the model from repeating a glitched token sequence once it begins.
 - *System Prompt Constraints:* Add explicit style rules in the system prompt emphasizing formal grammar and vocabulary (e.g., *"Maintain strict adherence to proper grammar, real dictionary words, and precise character anatomy descriptions"*).
 - *Automated Post-Processing Pass:* Implement a fast post-processing regex or dictionary filter (like *Hunspell* or *LanguageTool*), or run a lightweight secondary LLM pass (e.g., a fast 8B model) dedicated exclusively to proofreading and fixing corrupted tokens before rendering the final text.
+
+---
+
+## 3. Context Degradation ("Lost in the Middle")
+
+Even when a local model supports large context windows (e.g., 32k to 128k tokens), its ability to recall specific facts hidden deep within that context degrades significantly. This is commonly known as the **Needle in a Haystack (NIAH)** retrieval decay.
+
+### Why This Happens
+- *U-Shaped Attention Curve*: Transformer attention mechanisms naturally pay higher attention to tokens at the very beginning (system prompt) and the very end (latest user turn) of the prompt window. Information placed in the middle receives exponentially lower attention weight.
+- *Context Dilution*: As the conversation grows, noisy or narrative tokens overwhelm the model’s dynamic memory, diluting key entity schemas and rules.
+
+### Potential Mitigations
+- *Dynamic Context Pruning*: Strip out old, non-essential narrative turns and keep only the latest working state and active character schemas.
+- *Anchor Key Rules at Both Ends*: Repeat critical rules or entity constraints at the very bottom of the prompt (just before the generation trigger) rather than relying solely on the system prompt at the top.
+
+---
+
+## 4. Instruction Drift & Guardrail Collapse
+
+In extended sessions or multi-turn storytelling, local models exhibit **Instruction Drift**. System prompts, negative rules (e.g., *"Never write from X perspective"*), and structural output constraints gradually collapse as the conversation lengthens.
+
+### Why This Happens
+- *Autoregressive Bias*: The model predicts text based on the entire preceding context. As the context fills with narrative prose, the statistical momentum of the *story text* overwhelms the static instructions in the *system prompt*.
+- *Lack of Hard Constraints*: System prompts are soft probabilistic weights, not compiled code. Under creative generation, the model prioritizes narrative continuity over rule compliance.
+
+### Potential Mitigations
+- *System Prompt Injection per Turn*: Re-inject system instructions invisibly at every turn instead of relying on a single initial system message.
+- *Structured Output Enforcers*: Use constrained sampling libraries (such as `GBNF grammars` or `Outlines`) to physically block forbidden tokens or force specific output structures at the decoding layer.
+
+---
+
+## 5. Context Window Saturation & Performance Degradation
+
+As the context length expands toward its maximum limit, local hardware faces drastic performance slowdowns and potential output degradation.
+
+### Why This Happens
+- **KV-Cache Memory Pressure*: Maintaining the Key-Value (KV) cache for large contexts consumes immense VRAM. When VRAM fills up, the system offloads computations to system RAM, causing severe latency spikes (Time-To-First-Token).
+- **Attention Fragmentation*: Beyond a certain context length, attention distributions become overly diffuse, leading to repetitive loops, rambling outputs, or abrupt mid-sentence cutoffs.
+
+### Potential Mitigations
+- *Sliding Window Context*: Restrict the active context window to a manageable length (e.g., 8k–16k tokens) rather than filling the maximum theoretical limit.
+- *KV-Cache Quantization*: Quantize the KV-cache (e.g., `FP8` or `Q4_0` cache) to reduce memory overhead and maintain high token processing speeds.
