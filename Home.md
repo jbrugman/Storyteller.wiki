@@ -19,6 +19,6 @@ Rather than relying on heavy frameworks like Spring Boot or Quarkus, it is delib
 * **[Configuration & Hardware Guide](Configuration-&-Hardware-Guide)**: Hardware fit tables, memory usage, local model setup, and `.config` parameters.
 * **[Architecture & Shortcuts](Architecture-&-Shortcuts)**: Terminal key bindings, command reference, prompt assembly, and package layout.
 * **[Changelog](Changelog)** 
-* **[Limitations bottlenecks](Local-LLM-Limitations:-Entity-Contagion-&-Drift)** 
+* **[Limitations / bottlenecks](Local-LLM-Limitations%3A-Entity-Contagion-%26-Drift/)** 
 ---
 *Repository: [jbrugman/Assistant](https://github.com/jbrugman/Assistant)*
