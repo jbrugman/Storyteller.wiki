@@ -1,4 +1,3 @@
-# Local LLM Limitations: Entity Contagion & Drift
 While open-source local LLMs (even in the mid-weight 26B–35B parameter range) have improved drastically, they still hit hard architectural and capacity ceilings when tracking detailed, multi-entity states over long contexts.
 
 ## The Core Problem: Entity Contagion & Feature Bleeding
@@ -41,13 +40,10 @@ Resulting Output:
 
 > "Mike adjusted the strap of his guitar and smiled at Valerie as she approached." (Failure: Chris's role permanently bled into Mike's entity state).
 
-Key Technical Takeaways for Documentation
+Key Technical Takeaways 
+- *Positional Distance vs. Semantic Association*: The model prioritizes immediate proximity of entities (`Mike`) over distant structured constraints (`Chris = Guitarist`).
 
-- Positional Distance vs. Semantic Association: The model prioritizes immediate proximity of entities (`Mike`) over distant structured constraints (`Chris = Guitarist`).
-
-- Soft Bounding Failures: Negative rules (e.g., "Do not make Mike the guitarist") fail because transformer attention attends heavily to the words Mike and Guitarist, inadvertently reinforcing the incorrect connection.
-
-----
+- *Soft Bounding Failures*: Negative rules (e.g., "Do not make Mike the guitarist") fail because transformer attention attends heavily to the words Mike and Guitarist, inadvertently reinforcing the incorrect connection.
 
 - *Limited Parameter Capacity for Entity Mapping*: A 26B/35B model has a restricted number of attention heads dedicated to high-dimensional state tracking. When storing complex YAML-like relational trees, the model frequently suffers from "entity bleeding," where attributes (e.g., "guitarist") disconnect from their primary entity ("Chris") and attach to the most active subject in the immediate generation window ("Mike").
 
@@ -61,6 +57,6 @@ Key Technical Takeaways for Documentation
 
 ## Potential Mitigations
 
-*Flatten the State Schema*: Instead of nested YAML structures, use explicit, flat sentences in the context (e.g., "Chris is the ONLY guitarist in the band. Mike is NOT a guitarist.").
+*Flatten the State Schema*: Instead of nested YAML structures, use explicit, flat sentences in the context (e.g., `"Chris is the ONLY guitarist in the band. Mike is NOT a guitarist."`).
 
 *Pre-fill / Post-Processing Logic*: Run a lightweight secondary local pass (e.g., a fast 8B model or regex validator) specifically tuned to flag character trait inconsistencies before displaying the output.
