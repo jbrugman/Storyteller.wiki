@@ -1,6 +1,3 @@
-### Page 3: `Configuration-&-Hardware-Guide.md`
-
-```markdown
 # Configuration & Hardware Guide
 
 ## Configuration System
