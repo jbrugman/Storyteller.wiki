@@ -1,11 +1,20 @@
-# Welcome to the Assistant Wiki
+# Welcome to the Storyteller Wiki
 
-Welcome to the official documentation for **Assistant**. This project helps you set up and integrate automated assistant functionalities.
+**Storyteller** is a framework-light Java CLI storytelling application that communicates with OpenAI-compatible chat endpoints (running locally or remotely via backends like LM Studio, Jan.ai, llama-server, or mlx-vlm).
+
+Rather than relying on heavy frameworks like Spring Boot or Quarkus, it is deliberately designed to keep runtime and source layouts small, transparent, and easy to inspect.
+
+### Core Features
+* **Framework-Light Design**: Built with pure Java 25+ and Maven for fast execution and minimal runtime footprint.
+* **OpenAI-Compatible Integration**: Connects seamlessly with local LLM servers or hosted APIs.
+* **Multi-Layer Derived Memory**: Manages short-term history alongside background summaries and a canonical state file.
+* **Sequential Background Tasks**: Runs memory updates asynchronously through a dedicated single-threaded queue.
+* **CLI Customizations**: Powered by JLine with built-in shortcuts for story undo, continuation, and rules reset.
 
 ### Quick Links
-- **[Installation & Setup](Installation-&-Setup)**: How to install and run the project locally.
-- **[Configuration & Usage](Configuration-&-Usage)**: Environment variables, settings, and daily usage.
-- **[Architecture & Development](Architecture-&-Development)**: Overview for developers looking to contribute or extend the codebase.
+* **[Installation & Running](Installation-&-Running)**: Prerequisites, Maven packaging, native builds, and run commands.
+* **[Configuration & Hardware Guide](Configuration-&-Hardware-Guide)**: Hardware fit tables, memory usage, local model setup, and `.config` parameters.
+* **[Architecture & Shortcuts](Architecture-&-Shortcuts)**: Terminal key bindings, command reference, prompt assembly, and package layout.
 
 ---
-*Visit the main repository on [GitHub](https://github.com/jbrugman/Assistant) for source code and issue tracking.*
+*Repository: [jbrugman/Assistant](https://github.com/jbrugman/Assistant)*
