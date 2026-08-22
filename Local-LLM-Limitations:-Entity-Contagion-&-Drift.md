@@ -2,7 +2,7 @@ While open-source local LLMs (even in the mid-weight 26B–35B parameter range) 
 
 ## 1. Entity Contagion & Feature Bleeding
 
-Entity Contagion & Latent Feature BleedingIn mid-weight local LLMs (26B–35B), entity tracking relies on dynamic attention routing across context windows. When narrative tokens intervene between an entity and its assigned attributes, attention weights decay. When the model encounters overlapping semantic concepts (e.g., music, relationships, male leads), a failure mode called Entity Contagion (or Latent Feature Bleeding) occurs.
+Entity Contagion & Latent Feature Bleeding - In mid-weight local LLMs (26B–35B), entity tracking relies on dynamic attention routing across context windows. When narrative tokens intervene between an entity and its assigned attributes, attention weights decay. When the model encounters overlapping semantic concepts (e.g., music, relationships, male leads), a failure mode called Entity Contagion (or Latent Feature Bleeding) occurs.
 
 Rather than maintaining a isolated database of characters, the model calculates the next token based on statistical proximity. The associative bridge between `Band -> Guitarist -> Male Character collapses` into the most active entity in the working memory.Illustrative Example: 
 
@@ -25,10 +25,10 @@ Valerie: [Role: Lead/Protagonist]
 graph TD
     Sub1[Chris = Guitarist] -->|Decay over Distance| Trait[Floating Trait: Guitarist]
     Context[Valerie thinks of Mike...] --> Subject[Active Subject: Mike]
-    
+
     Trait -->|Attention Bleeding| Bridge[High Token Proximity]
     Subject -->|Direct Context Proximity| Bridge
-    
+
     Bridge -->|Faulty Binding| Result[Failure: Mike becomes Guitarist]
 ```
 
