@@ -76,7 +76,7 @@ Beyond logic and state tracking errors, local models—especially quantized vari
 - *Sampling/Temperature Noise(: Even low sampling temperatures ($T = 0.7$) combined with Top-P/Top-K can accidentally push a corrupted token to the top of the probability queue if the model's confidence in the correct token drops slightly or decays.
 
 ### Potential Mitigations
-- *Upgrade Quantization Precision:* Upgrade from lower-precision formats to **Q8_0** or unquantized **FP16** if VRAM allows. Higher precision restores the fine mathematical distances between subword token embeddings.
+- *Upgrade Quantization Precision:* Upgrade from lower-precision formats to **Q8_0** or unquantized **FP16** if your VRAM allows it. Higher precision restores the fine mathematical distances between subword token embeddings.
 - *Tweak Decoding Parameters:* Lower the **Temperature** (e.g., `0.2` – `0.5`) and tighten **Top-P / Min-P** settings. This restricts the candidate token pool and prevents low-probability, corrupted subwords from creeping into the output stream.
 - *Repetition & Bad-Words Penalty:* Increase the `repetition_penalty` slightly or apply a **frequency/presence penalty** to stop the model from repeating a glitched token sequence once it begins.
 - *System Prompt Constraints:* Add explicit style rules in the system prompt emphasizing formal grammar and vocabulary (e.g., *"Maintain strict adherence to proper grammar, real dictionary words, and precise character anatomy descriptions"*).
