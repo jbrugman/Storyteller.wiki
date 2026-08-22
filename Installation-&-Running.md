@@ -25,10 +25,14 @@ This compiles the code and generates the runnable fat JAR at target/storyteller-
 
 # Native GraalVM Build
 Storyteller supports native compilation enabling GraalVM shared-arena support for JLine:
-`mvn -Pnative -DskipTests package`
+```bash
+mvn -Pnative -DskipTests package`
+```
 
 Run the compiled native executable:
-`./target/storyteller`
+```bash
+./target/storyteller`
+```
 
 # Development Run
 To run directly from compiled class files without packaging a fat JAR:
