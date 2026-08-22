@@ -10,9 +10,9 @@ Rather than maintaining a isolated database of characters, the model calculates 
 
 ### Defined System State (Initial Schema)
 ```yaml
-Chris:  [Role: Guitarist, Band Member]
-Mike:   [Role: Childhood Friend, Non-Musician]
-Valerie:[Role: Lead/Protagonist]
+Chris:   [Role: Guitarist, Band Member]
+Mike:    [Role: Childhood Friend, Non-Musician]
+Valerie: [Role: Lead/Protagonist]
 ```
 
 ### Context Narrative Input
