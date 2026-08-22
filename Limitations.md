@@ -1,4 +1,7 @@
+# Local LLM Limitations: Entity Contagion & Drift
 While open-source local LLMs (even in the mid-weight 26B–35B parameter range) have improved drastically, they still hit hard architectural and capacity ceilings when tracking detailed, multi-entity states over long contexts.
+
+## The Core Problem: Entity Contagion & Feature Bleeding
 
 Entity Contagion & Latent Feature BleedingIn mid-weight local LLMs (26B–35B), entity tracking relies on dynamic attention routing across context windows. When narrative tokens intervene between an entity and its assigned attributes, attention weights decay. When the model encounters overlapping semantic concepts (e.g., music, relationships, male leads), a failure mode called Entity Contagion (or Latent Feature Bleeding) occurs.
 
@@ -19,24 +22,15 @@ Valerie:[Role: Lead/Protagonist]
 
 ### Internal Transformer Activation (The Drift Sequence)
 
-```text
-[Chris] --(decay over distance)--> [Guitarist]
-                                       │
-                                (Semantic Bridge)
-                                       ▼
-                              [Band / Music / Male]
-                                       │
-                              (High Token Proximity)
-                                       ▼
-                                    [Mike]
-```
-
 ```mermaid
 graph TD
-    Sub1[Chris = Guitarist] -->|Decay over distance| Trait[Guitarist Trait Floating in Memory]
+    Sub1[Chris = Guitarist] -->|Decay over Distance| Trait[Floating Trait: Guitarist]
     Context[Valerie thinks of Mike...] --> Subject[Active Subject: Mike]
-    Trait -->|Attention Bleeding| Subject
-    Subject --> Result[Failure: Mike becomes Guitarist]
+    
+    Trait -->|Attention Bleeding| Bridge[High Token Proximity]
+    Subject -->|Direct Context Proximity| Bridge
+    
+    Bridge -->|Faulty Binding| Result[Failure: Mike becomes Guitarist]
 ```
 
 ###  Model Generation & Failure Output
