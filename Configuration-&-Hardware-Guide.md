@@ -1,5 +1,3 @@
-# Configuration & Hardware Guide
-
 ## Configuration System
 
 Defaults are loaded from classpath resources inside `src/main/resources/systemprompts/`. You can override configuration and prompts at runtime by placing custom files in `./systemprompts/` or an `./application.config` file next to the binary.
