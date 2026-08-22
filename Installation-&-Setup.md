@@ -11,7 +11,7 @@ Ensure you have the following installed on your system:
 
 ### 1. Clone the repository
 ```bash
-git clone [https://github.com/jbrugman/Assistant.git](https://github.com/jbrugman/Assistant.git)
+git clone https://github.com/jbrugman/Assistant.git
 cd Assistant
 mvn -q package
 ```
