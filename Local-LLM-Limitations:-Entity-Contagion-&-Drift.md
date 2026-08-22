@@ -1,5 +1,3 @@
-# Local LLM Limitations: Entity Contagion & Drift
-
 Local LLMs can produce strong narrative prose while still struggling with entity consistency, lexical stability, long-context retrieval, instruction adherence, and local inference constraints. These limitations vary by model, quantization method, inference backend, prompt structure, and decoding configuration.
 
 This page describes five commonly observed failure classes, explains what can be stated about them without treating speculative internal mechanisms as established facts, and lists practical mitigations.
