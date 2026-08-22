@@ -8,10 +8,10 @@ This document maps the **Big 5 Local LLM Limitations** directly to the design pa
 
 | Limitation Class | Severity in Storytelling | Storyteller Status | Primary Mitigation Mechanism |
 | :--- | :--- | :--- | :--- |
-| **1. Entity Contagion & Drift** | High | ⚠️ **Partially Mitigated** | Structured `canonical-state.yaml` & synchronous validator evaluation (`ALLOW` / `REPLACE`). |
+| **1. Entity Contagion & Drift** | High | ⚠️ **Partially Mitigated** | Canonical context in story generation plus synchronous validation of explicit rules and fixed-protagonist constraints (`ALLOW` / `REPLACE`). |
 | **2. Lexical Corruption & Quantization Noise** | Medium | ❌ **Not Mitigated (Backend Dependent)** | Left to model quantization choice (`Q6_K` / `Q8_0`) and backend decoding settings. |
 | **3. Context Degradation ("Lost in the Middle")** | High | ✅ **Actively Mitigated** | Multi-layer memory shaping (`summary.md`, `recent-summary.md`) & single-system-prompt stacking. |
-| **4. Instruction Drift & Guardrail Collapse** | Critical | ⚠️ Best-Effort Mitigation | Periodic cache-busting resets (`cacheBuster.interval`), turn-level system injections, and JSON Schema constrained validation. |
+| **4. Instruction Drift & Guardrail Degradation** | Critical | ⚠️ **Best-Effort Mitigation** | Transient cache-buster reset requests, user-triggered reset/undo actions, and JSON Schema-constrained validation when supported. |
 | **5. Context Saturation & Overhead** | Critical | ✅ **Actively Mitigated** | Fixed turn-window limits (`chat.maxRecentTurns`) & the sequential `DerivedMemoryTaskQueue`. |
 
 ---
@@ -28,7 +28,7 @@ In mid-weight local models, attributes associated with one character decay acros
 Storyteller limits entity bleeding through state boundary enforcement, but cannot alter the underlying transformer forward-pass logic:
 
 1. **Explicit Canon Context:** `PromptAssemblyService` injects `fixed_protagonists.yml` and `canonical-state.yaml` directly into the system prompt to anchor character identities.
-2. **Validator Guardrail:** When enabled (`validation.enabled=true`), `ResponseGuard` routes the draft through a secondary validator pass. If the validator detects a breach of canonical character constraints, it issues a `REPLACE` decision to override the invalid turn before display.
+2. **Validator Guardrail:** When enabled (`validation.enabled=true`), `ResponseGuard` routes the draft through a synchronous validator pass. The validator checks the supplied rules and fixed-protagonist constraints and can issue a `REPLACE` decision before the response is displayed. It does not currently receive or validate `canonical-state.yaml`.
 
 * **Remaining Risk:** Highly dense multi-character scenes in a single generation pass can still trigger momentary attribute bleeding if the validator misses subtle context cues.
 
@@ -37,31 +37,38 @@ Storyteller limits entity bleeding through state boundary enforcement, but canno
 ## 2. Lexical Corruption & Quantization Noise
 
 ### The Problem
-Aggressive weight quantization (such as 4-bit or 6-bit K-quants) blurs the distance between subword embeddings. This causes token-level hallucinations or gibberish word completions.
 
-* **Example:** Instead of generating *"She furrowed her eyebrows in frustration,"* a quantized 4-bit model might generate:
-  > *"She furrowed her highbrows in frustration"* or *"She furrowed her eyebrows wish."*
+Aggressive weight quantization reduces model precision and can increase generation errors. Depending on the model, quantization method, inference backend, and decoding configuration, this may appear as malformed wording, inappropriate token choices, repetition, or less coherent prose.
+
+- **Example:** Instead of generating *“She furrowed her eyebrows in frustration,”* a heavily quantized model might generate:
+  > *“She furrowed her highbrows in frustration”* or *“She furrowed her eyebrows wish.”*
 
 ### Storyteller Implementation: ❌ Not Mitigated
-Storyteller currently relies on raw text output for the primary story generation pipeline:
 
-* **Current Architecture:** `ResponseSanitizer` handles formatting and escape cleanups, but does not perform dictionary parsing or spelling/grammar correction on story text.
-* **Recommended Setup Workaround:** To avoid lexical noise, run larger models at **Q6_K** or **Q8_0** precision on high-unified-memory machines (e.g., Apple Silicon 64 GB), or lower decoding temperature (`0.2`–`0.5`) at the backend level.
+Storyteller does not attempt to detect or correct lexical errors in generated story text.
+
+`ResponseSanitizer` trims responses and decodes visible JSON-style escape sequences, but does not perform spelling, grammar, dictionary, or semantic correction. The validator checks explicit story rules and fixed-protagonist constraints; it is not designed to detect lexical corruption.
+
+Any lexical degradation introduced by the selected model, quantization method, inference backend, or decoding configuration may therefore remain present in the final response.
 
 ---
 
 ## 3. Context Degradation ("Lost in the Middle")
 
 ### The Problem
-Transformers exhibit a U-shaped attention curve: tokens placed in the middle of long prompts (e.g., tokens 10,000 to 25,000 in a 32K context) suffer from exponential retrieval decay (*Needle in a Haystack*).
+Models can retrieve information less reliably when it appears deep inside a long context, particularly when relevant information is surrounded by large amounts of unrelated text. This position-dependent degradation is commonly described as the *“Lost in the Middle”* problem.
 
-* **Example:** Important rules or plot events established 15 turns ago get ignored because they sit in the low-attention center of the context window.
+*Needle in a Haystack* evaluations expose this limitation by placing a specific fact—the “needle”—at different positions inside a much larger context and testing whether the model can retrieve it. Performance varies by model, prompt structure, information position, and context length; a model supporting a large context window does not necessarily use every part of that window equally reliably.
+
+- **Example:** Important rules, character details, or plot events established many turns earlier may be ignored or recalled incorrectly when they appear deep inside the assembled context.
 
 ### Storyteller Implementation: ✅ Active Mitigation
-Storyteller completely avoids sending raw, unmanaged turn histories to the model:
 
-* **Memory Hierarchy:** Long-term events are continuously condensed into `summary.md` and `recent-summary.md`.
-* **Single System Message Stacking:** All active state and background context are assembled into a **single combined first system message**. This ensures critical world constraints remain pinned at the very top of the context window where attention weights are highest.
+Storyteller avoids sending the complete raw conversation history to the model. Instead, it combines a bounded window of recent raw turns with several derived-memory layers:
+
+- **Memory Hierarchy:** Older events are periodically condensed into `recent-summary.md`, `summary.md`, and `canonical-state.yaml` after their configured batch thresholds are reached. These asynchronous derived-memory updates may temporarily lag behind the latest persisted turn.
+- **Single System Message Stacking:** Active instructions, fixed protagonists, canonical state, and summaries are assembled into one first system message. This gives the backend a stable prompt structure, although it does not guarantee that every included fact will be retrieved or followed.
+- **Recent Raw-Turn Window:** Only the most recent `chat.maxRecentTurns` story turns are included as raw conversation messages. Older turns remain persisted in `history.json` but are represented to the model through the derived-memory layers.
 
 ---
 
