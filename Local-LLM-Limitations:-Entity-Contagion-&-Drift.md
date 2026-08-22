@@ -60,3 +60,24 @@ Key Technical Takeaways
 *Flatten the State Schema*: Instead of nested YAML structures, use explicit, flat sentences in the context (e.g., `"Chris is the ONLY guitarist in the band. Mike is NOT a guitarist."`).
 
 *Pre-fill / Post-Processing Logic*: Run a lightweight secondary local pass (e.g., a fast 8B model or regex validator) specifically tuned to flag character trait inconsistencies before displaying the output.
+
+----
+
+## Lexical Drift & Quantization Noise
+
+Beyond logic and state tracking errors, local models—especially quantized variants (e.g., 6-bit or 4-bit)—frequently suffer from token corruption and word-level hallucinations (e.g., generating "she knitted her highbrows" or "she furrowed her eyebrows wish" instead of "she furrowed her eyebrows").
+
+### Why this happens:
+
+- *Loss of Precision in Embeddings (Quantization Impact)*: Compressing a model to 6-bit rounds off fine-grained probability weights. The subtle mathematical distance between related subword tokens shrinks, causing the model to accidentally swap a correct token for a visually or semantically neighboring one.
+
+- *Subword Tokenization Glitches*: LLMs do not output full words; they predict subword fragments (tokens). If the activation weight for the correct fragment (e.g., `-brows`) dips even slightly, the decoding algorithm picks an adjacent high-probability fragment (e.g., `-wish` or `-high`), breaking the word or phrase mid-generation.
+
+- *Sampling/Temperature Noise(: Even low sampling temperatures ($T = 0.7$) combined with Top-P/Top-K can accidentally push a corrupted token to the top of the probability queue if the model's confidence in the correct token drops slightly or decays.
+
+### Potential Mitigations
+- *Upgrade Quantization Precision:* Upgrade from lower-precision formats to **Q8_0** or unquantized **FP16** if VRAM allows. Higher precision restores the fine mathematical distances between subword token embeddings.
+- *Tweak Decoding Parameters:* Lower the **Temperature** (e.g., `0.2` – `0.5`) and tighten **Top-P / Min-P** settings. This restricts the candidate token pool and prevents low-probability, corrupted subwords from creeping into the output stream.
+- *Repetition & Bad-Words Penalty:* Increase the `repetition_penalty` slightly or apply a **frequency/presence penalty** to stop the model from repeating a glitched token sequence once it begins.
+- *System Prompt Constraints:* Add explicit style rules in the system prompt emphasizing formal grammar and vocabulary (e.g., *"Maintain strict adherence to proper grammar, real dictionary words, and precise character anatomy descriptions"*).
+- *Automated Post-Processing Pass:* Implement a fast post-processing regex or dictionary filter (like *Hunspell* or *LanguageTool*), or run a lightweight secondary LLM pass (e.g., a fast 8B model) dedicated exclusively to proofreading and fixing corrupted tokens before rendering the final text.
