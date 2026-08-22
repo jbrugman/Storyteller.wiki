@@ -1,6 +1,50 @@
 While open-source local LLMs (even in the mid-weight 26B–35B parameter range) have improved drastically, they still hit hard architectural and capacity ceilings when tracking detailed, multi-entity states over long contexts.
 
-Here is a summary in English of why local LLMs fail at complex context enforcement, such as swapping character traits (e.g., falsely assigning the "guitarist" role to Mike instead of Chris):
+Entity Contagion & Latent Feature BleedingIn mid-weight local LLMs (26B–35B), entity tracking relies on dynamic attention routing across context windows. When narrative tokens intervene between an entity and its assigned attributes, attention weights decay. When the model encounters overlapping semantic concepts (e.g., music, relationships, male leads), a failure mode called Entity Contagion (or Latent Feature Bleeding) occurs.
+
+Rather than maintaining a isolated database of characters, the model calculates the next token based on statistical proximity. The associative bridge between `Band -> Guitarist -> Male Character collapses` into the most active entity in the working memory.Illustrative Example: 
+
+## The Drift Pipeline1. 
+
+### Defined System State (Initial Schema)
+```yaml
+Chris:  [Role: Guitarist, Band Member]
+Mike:   [Role: Childhood Friend, Non-Musician]
+Valerie:[Role: Lead/Protagonist]
+```
+
+### Context Narrative Input
+
+> Valerie stepped off the stage, her heart still pounding from the set. The guitars had sounded incredible tonight. She grabbed a water bottle and saw Mike standing near the exit..."
+
+### Internal Transformer Activation (The Drift Sequence)
+
+```text
+[Chris] --(decay over distance)--> [Guitarist]
+                                       │
+                                (Semantic Bridge)
+                                       ▼
+                              [Band / Music / Male]
+                                       │
+                              (High Token Proximity)
+                                       ▼
+                                    [Mike]
+```
+
+###  Model Generation & Failure Output
+
+Mechanism: As the model decodes the scene involving Mike, the high-activation latent features for [Band] and [Guitarist] are floating unanchored in short-term context memory. Because Mike is the active subject, the attention mechanism erroneously binds these floating traits to him.
+
+Resulting Output:
+
+> "Mike adjusted the strap of his guitar and smiled at Valerie as she approached." (Failure: Chris's role permanently bled into Mike's entity state).
+
+Key Technical Takeaways for Documentation
+
+- Positional Distance vs. Semantic Association: The model prioritizes immediate proximity of entities (`Mike`) over distant structured constraints (`Chris = Guitarist`).
+
+- Soft Bounding Failures: Negative rules (e.g., "Do not make Mike the guitarist") fail because transformer attention attends heavily to the words Mike and Guitarist, inadvertently reinforcing the incorrect connection.
+
 
 - *Limited Parameter Capacity for Entity Mapping*: A 26B/35B model has a restricted number of attention heads dedicated to high-dimensional state tracking. When storing complex YAML-like relational trees, the model frequently suffers from "entity bleeding," where attributes (e.g., "guitarist") disconnect from their primary entity ("Chris") and attach to the most active subject in the immediate generation window ("Mike").
 
