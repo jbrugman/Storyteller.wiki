@@ -1,4 +1,3 @@
-```markdown
 # Architecture & Shortcuts
 
 ## Terminal Shortcuts & Commands
