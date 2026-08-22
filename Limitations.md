@@ -31,6 +31,14 @@ Valerie:[Role: Lead/Protagonist]
                                     [Mike]
 ```
 
+```mermaid
+graph TD
+    Sub1[Chris = Guitarist] -->|Decay over distance| Trait[Guitarist Trait Floating in Memory]
+    Context[Valerie thinks of Mike...] --> Subject[Active Subject: Mike]
+    Trait -->|Attention Bleeding| Subject
+    Subject --> Result[Failure: Mike becomes Guitarist]
+```
+
 ###  Model Generation & Failure Output
 
 Mechanism: As the model decodes the scene involving Mike, the high-activation latent features for [Band] and [Guitarist] are floating unanchored in short-term context memory. Because Mike is the active subject, the attention mechanism erroneously binds these floating traits to him.
