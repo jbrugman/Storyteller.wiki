@@ -1,3 +1,10 @@
+### 1.2.0
+- Added a validated knowledge graph that grounds story generation and validation with relevant hard facts to reduce entity, skill, relationship, and location bleeding.
+- Added a configuration-driven predicate catalog with directional relationships, `LOCATION` support, automatic loading, atomic persistence, and native-image-compatible JSON handling.
+- Added local `/graph` inspection, model-free `/graph -generate`, and model-assisted `/graph -fill` using only the configured fixed protagonists.
+- Added graph regression coverage and updated the architecture documentation with focused runtime, graph, image, and story-session flows.
+
+
 ### 1.1.5
 - Fixed managed MLX requests so `model.chat` and `model.validator` no longer need to duplicate `backend.mlx.modelPath`; when left blank, the managed model path is now sent automatically.
 
