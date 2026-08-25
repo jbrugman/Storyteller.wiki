@@ -30,14 +30,14 @@ backend.mlx.arguments=-m mlx_vlm.server --max-kv-size 32768 --max-tokens 32768
 
 Install `mlx-vlm` for the configured Python interpreter and ensure `python3` is available on `PATH`. The managed MLX server is intended for local use and uses its OpenAI-compatible `/v1/chat/completions` endpoint.
 
-The bundled defaults do not select a managed-server command, model, or model-specific arguments. Configure those values in a local `application.config` or start from the examples in [`configs.example/llama_server`](configs.example/llama_server) and [`configs.example/mlx_server`](configs.example/mlx_server). An MoE model's active expert count is encoded by the model itself; `--n-cpu-moe` means something different and would keep MoE layers on the CPU.
+The bundled defaults do not select a managed-server command, model, or model-specific arguments. Configure those values in a local `application.config` or start from the examples in [`configs.example/llama_server`](https://github.com/jbrugman/Assistant/blob/main/configs.example/llama_server) and [`configs.example/mlx_server`](https://github.com/jbrugman/Assistant/blob/main/configs.example/mlx_server). An MoE model's active expert count is encoded by the model itself; `--n-cpu-moe` means something different and would keep MoE layers on the CPU.
 
 Legacy local overrides using `lmstudio.url` remain accepted and map to `backend.http.url`.
 
 Configuration is now split into:
-- [`AppConfigLoader.java`](src/main/java/nl/llm/storyteller/core/config/AppConfigLoader.java): loads bundled defaults, local overrides, and native-runtime overrides
-- [`AppConfigSource.java`](src/main/java/nl/llm/storyteller/core/config/AppConfigSource.java): typed access to merged raw properties
-- [`AppConfig.java`](src/main/java/nl/llm/storyteller/core/config/AppConfig.java): validated runtime view used by the app
+- [`AppConfigLoader.java`](https://github.com/jbrugman/Assistant/blob/main/src/main/java/nl/llm/storyteller/core/config/AppConfigLoader.java): loads bundled defaults, local overrides, and native-runtime overrides
+- [`AppConfigSource.java`](https://github.com/jbrugman/Assistant/blob/main/src/main/java/nl/llm/storyteller/core/config/AppConfigSource.java): typed access to merged raw properties
+- [`AppConfig.java`](https://github.com/jbrugman/Assistant/blob/main/src/main/java/nl/llm/storyteller/core/config/AppConfig.java): validated runtime view used by the app
 
 Important settings:
 - `chat.maxRecentTurns=2`
