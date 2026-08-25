@@ -8,11 +8,11 @@ This document maps the **Big 5 Local LLM Limitations** directly to the design pa
 
 | Limitation Class | Severity in Storytelling | Storyteller Status | Primary Mitigation Mechanism |
 | :--- | :--- | :--- | :--- |
-| **1. Entity Contagion & Drift** | High | ⚠️ **Partially Mitigated** | Canonical context in story generation plus synchronous validation of explicit rules and fixed-protagonist constraints (`ALLOW` / `REPLACE`). |
+| **1. Entity Contagion & Drift** | High | ⚠️ **Actively, but Partially Mitigated** | Canonical context, selectively injected authoritative knowledge-graph facts, and synchronous validation (`ALLOW` / `REPLACE`). |
 | **2. Lexical Corruption & Quantization Noise** | Medium | ❌ **Not Mitigated (Backend Dependent)** | No lexical correction; output quality depends on the selected model, quantization method, inference backend, and decoding configuration. |
-| **3. Context Degradation ("Lost in the Middle")** | High | ✅ **Actively Mitigated** | Multi-layer memory shaping (`summary.md`, `recent-summary.md`) & single-system-prompt stacking. |
+| **3. Context Degradation ("Lost in the Middle")** | High | ✅ **Actively Mitigated** | Multi-layer memory shaping, selective graph grounding, and single-system-prompt stacking. |
 | **4. Instruction Drift & Guardrail Degradation** | Critical | ⚠️ **Best-Effort Mitigation** | Transient cache-buster reset requests, user-triggered reset/undo actions, and JSON Schema-constrained validation when supported. |
-| **5. Context Saturation & Overhead** | Critical | ✅ **Actively Mitigated** | Fixed turn-window limits (`chat.maxRecentTurns`) & the sequential `DerivedMemoryTaskQueue`. |
+| **5. Context Saturation & Overhead** | Critical | ✅ **Actively Mitigated** | Fixed turn-window limits, selective graph retrieval, and the sequential `DerivedMemoryTaskQueue`. |
 
 ---
 
@@ -24,13 +24,30 @@ In mid-weight local models, attributes associated with one character decay acros
 * **Example:** The prompt defines *Chris* as the guitarist and *Mike* as a childhood friend who does not play music. After a scene set at a music venue, the LLM outputs:
   > *"Mike unstrapped his guitar and leaned it against the amplifier."*
 
-### Storyteller Implementation: ⚠️ Partial Mitigation
-Storyteller limits entity bleeding through state boundary enforcement, but cannot alter the underlying transformer forward-pass logic:
+Relationships, capabilities, possessions, and locations can bleed in the same way. A model may make Valerie fall in love with Chris even though the established relationship is with Mike, assign one character another character's skill, or move a character into the wrong home.
 
-1. **Explicit Canon Context:** `PromptAssemblyService` injects `fixed_protagonists.yml` and `canonical-state.yaml` directly into the system prompt to anchor character identities.
-2. **Validator Guardrail:** When enabled (`validation.enabled=true`), `ResponseGuard` routes the draft through a synchronous validator pass. The validator checks the supplied rules and fixed-protagonist constraints and can issue a `REPLACE` decision before the response is displayed. It does not currently receive or validate `canonical-state.yaml`.
+### Storyteller Implementation: ⚠️ Active, but Partial Mitigation
+Storyteller limits entity bleeding through explicit context, deterministic fact selection, and synchronous validation, but cannot alter the underlying transformer forward-pass logic:
 
-* **Remaining Risk:** Highly dense multi-character scenes in a single generation pass can still trigger momentary attribute bleeding if the validator misses subtle context cues.
+1. **Explicit Canon Context:** `PromptAssemblyService` injects `fixed_protagonists.yml` and `canonical-state.yaml` into the system prompt to anchor character identities and current narrative state.
+
+2. **Validated Knowledge Graph:** `memory/knowledge-graph.json` stores typed entities and explicit positive or negative facts. Facts can describe capabilities, possessions, relationships, cohabitation, and residence. Predicate definitions are configuration-driven through `systemprompts/graph-predicates.json`, including permitted subject and object entity types and their positive and negative prompt text.
+
+3. **Selective Story Grounding:** Before story generation, Storyteller resolves entity names and configured aliases in the current user input. It injects only `ACTIVE`, `hard=true` facts connected to those entities into the combined system message. These facts are marked as authoritative and explicitly instruct the model not to transfer traits between characters.
+
+4. **Validator Guardrail:** When enabled (`validation.enabled=true`), `ResponseGuard` routes the draft through a synchronous validator pass. Storyteller resolves entities across both the user input and draft response and adds the relevant authoritative graph facts to the validation request. The validator checks those facts alongside the supplied rules and fixed-protagonist constraints and can issue a `REPLACE` decision before the response is displayed. It does not currently receive the complete `canonical-state.yaml`.
+
+5. **Safe Runtime Loading:** The graph is loaded automatically. Valid changes to the configured graph file become visible without restarting Storyteller. If the file is temporarily incomplete or invalid during editing, the runtime continues serving the last valid snapshot.
+
+6. **Explicit Graph Management:** `/graph` inspects the current graph without contacting the model. `/graph -generate` creates and immediately loads a minimal empty graph without contacting the model. `/graph -fill` uses the model only to extract a graph from the complete configured `fixed_protagonists.yml`, after which Java normalizes, validates, atomically persists, and publishes the result.
+
+### Remaining Risks and Boundaries
+
+- Normal story turns are read-only with respect to the graph. Generated story events do not automatically create, change, or retire facts.
+- Retrieval requires an entity name or configured alias to appear in the current user input or generated draft. Storyteller does not currently perform semantic entity recognition.
+- The graph does not infer unstated relationships, transitive facts, or symmetric relationships. For example, `LOVES(A, B)` does not imply `LOVES(B, A)`.
+- Facts that are not both `ACTIVE` and `hard=true` are not used for prompt grounding.
+- Dense multi-character scenes can still trigger attribute bleeding if the relevant entity is not resolved or the model or validator ignores a supplied fact.
 
 ---
 
@@ -47,7 +64,7 @@ Aggressive weight quantization reduces model precision and can increase generati
 
 Storyteller does not attempt to detect or correct lexical errors in generated story text.
 
-`ResponseSanitizer` trims responses and decodes visible JSON-style escape sequences, but does not perform spelling, grammar, dictionary, or semantic correction. The validator checks explicit story rules and fixed-protagonist constraints; it is not designed to detect lexical corruption.
+`ResponseSanitizer` trims responses and decodes visible JSON-style escape sequences, but does not perform spelling, grammar, dictionary, or semantic correction. The validator checks explicit story rules, fixed-protagonist constraints, and relevant knowledge-graph facts; it is not designed to detect lexical corruption.
 
 Any lexical degradation introduced by the selected model, quantization method, inference backend, or decoding configuration may therefore remain present in the final response.
 
@@ -69,6 +86,7 @@ Storyteller avoids sending the complete raw conversation history to the model. I
 - **Memory Hierarchy:** Older events are periodically condensed into `recent-summary.md`, `summary.md`, and `canonical-state.yaml` after their configured batch thresholds are reached. These asynchronous derived-memory updates may temporarily lag behind the latest persisted turn.
 - **Single System Message Stacking:** Active instructions, fixed protagonists, canonical state, and summaries are assembled into one first system message. This gives the backend a stable prompt structure, although it does not guarantee that every included fact will be retrieved or followed.
 - **Recent Raw-Turn Window:** Only the most recent `chat.maxRecentTurns` story turns are included as raw conversation messages. Older turns remain persisted in `history.json` but are represented to the model through the derived-memory layers.
+- **Selective Graph Grounding:** Instead of injecting the complete knowledge graph, Storyteller retrieves active hard facts connected to entities mentioned in the latest user input. These facts are placed in the combined system message, reducing dependence on retrieving critical relationships, capabilities, or locations from older summaries.
 
 ---
 
@@ -115,3 +133,5 @@ Storyteller reduces prompt growth and serializes derived-memory work, but does n
 2. **Sequential Derived-Memory Queue (`DerivedMemoryTaskQueue`):** After a story turn completes, Storyteller checks whether the long-term summary, recent summary, or canonical state requires an update. Eligible jobs are submitted to a single-threaded daemon queue, preventing derived-memory inference calls from running concurrently with one another.
 
 3. **Asynchronous Background Updates:** Eligible memory updates run asynchronously and sequentially, so they do not block completion of the story turn that scheduled them. A background update may still overlap with a later foreground story request when both use the same inference backend.
+
+4. **Selective Graph Retrieval:** Storyteller does not add the complete knowledge graph to every prompt. It includes only active hard facts connected to entities resolved in the current input, or in the input and draft during validation. This limits normal graph overhead, although a highly connected entity can still add many facts because no separate fact-count or token cap is currently applied.
