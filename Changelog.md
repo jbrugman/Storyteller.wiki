@@ -1,3 +1,7 @@
+### 1.2.1
+- Fixed canonical-state batching so canonicalState.batchMessages=1 refreshes after every completed story turn, including when a new refresh is requested while the previous background update is still running.
+
+
 ### 1.2.0
 - Added a validated knowledge graph that grounds story generation and validation with relevant hard facts to reduce entity, skill, relationship, and location bleeding.
 - Added a configuration-driven predicate catalog with directional relationships, `LOCATION` support, automatic loading, atomic persistence, and native-image-compatible JSON handling.
