@@ -1,3 +1,11 @@
+### 1.2.2
+
+- Added configurable automatic knowledge-graph updates from every graph.turnBased.batchTurns completed story turns, defaulting to three.
+- Added source metadata to graph entities and introduced lower-authority TURNBASED entities and facts that cannot override fixed-protagonist or manual graph data.
+- Added /graph -reset to remove only TURNBASED graph items, including startup help, CLI validation, regression tests, and updated architecture diagrams.
+- Moved graph services into core.graph.service and isolated automatic turn extraction and merge in core.graph.turnbasedservice.
+
+
 ### 1.2.1
 - Fixed canonical-state batching so canonicalState.batchMessages=1 refreshes after every completed story turn, including when a new refresh is requested while the previous background update is still running.
 
