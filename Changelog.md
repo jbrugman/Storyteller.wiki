@@ -1,3 +1,7 @@
+### 1.3.1
+- Added an isolated, reproducible local-model benchmark with a fixed fact-retention scenario and independently switchable validation, cache-buster, and knowledge-graph processing.
+
+
 ### 1.3.0
 - Reorganized the project into separate _**storyteller-core**_, _**storyteller-cli**_, and _**storyteller-api**_ modules. The CLI and new API are independent applications that share the core, keeping their code and dependencies out of each other's distributions.
 - The API currently supports only creating a session and resuming the active session through a secure session cookie; story interaction is not available through the API yet.
