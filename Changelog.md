@@ -1,7 +1,12 @@
+### 1.3.0
+- Reorganized the project into separate storyteller-core, storyteller-cli, and storyteller-api Maven modules. The CLI and new API are independent applications that share the core, keeping their code and dependencies out of each other's distributions.
+- The API currently supports only creating a session and resuming the active session through a secure session cookie; story interaction is not available through the API yet.
+
+
 ### 1.2.3
 
-- Added optional backend.http.apiKey configuration for bearer authentication with hosted OpenAI-compatible endpoints.
-    Made turn-based relationship extraction conservative so interactions such as talking, flirting, kissing, cooperation, or momentary affection do not automatically become enduring relationship facts.
+- Added optional backend.http.apiKey configuration for bearer authentication with hosted OpenAI-compatible endpoints. 
+- Made turn-based relationship extraction conservative so interactions such as talking, flirting, kissing, cooperation, or momentary affection do not automatically become enduring relationship facts.
 - Added the temporal WEARS predicate for clothing, represented as separate ITEM entities and facts per garment.
 - Added outfit snapshot replacement so a character's obsolete TURNBASED clothing is removed after changing clothes, while manual and fixed-protagonist graph data remains protected.
 
