@@ -1,5 +1,5 @@
 ### 1.3.0
-- Reorganized the project into separate storyteller-core, storyteller-cli, and storyteller-api Maven modules. The CLI and new API are independent applications that share the core, keeping their code and dependencies out of each other's distributions.
+- Reorganized the project into separate _**storyteller-core**_, _**storyteller-cli**_, and _**storyteller-api**_ modules. The CLI and new API are independent applications that share the core, keeping their code and dependencies out of each other's distributions.
 - The API currently supports only creating a session and resuming the active session through a secure session cookie; story interaction is not available through the API yet.
 
 
