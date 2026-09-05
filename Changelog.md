@@ -1,3 +1,7 @@
+### 1.3.2
+- Prevented /graph -fill and automatic turn-based knowledge-graph extraction from overwriting each other's updates.
+
+
 ### 1.3.1
 - Added an isolated, reproducible local-model benchmark with a fixed fact-retention scenario and independently switchable validation, cache-buster, and knowledge-graph processing.
 
