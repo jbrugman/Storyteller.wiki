@@ -110,8 +110,15 @@ Interpretation:
 - `Maybe` means it can work, but it is more sensitive to quantization, runtime overhead, and context length.
 - `No` means it is usually not a practical match for this storyteller use case.
 
-Note:
+**Note:**
+
 On an Apple Silicon machine with enough unified memory, especially `64 GB`, `Gemma-4-26B-A4B` will often not only produce better results, but will likely also respond noticeably faster than dense `8B` or `12B` models.
+
+**Note 2:**  
+
+I recently tested Gemma 4 12B QAT with a `16K` context window and speculative decoding enabled. The speculative-decoding setup used [Janvitos/gemma-4-26B-A4B-it-qat-assistant-MTP-Q8_0-GGUF](https://huggingface.co/Janvitos/gemma-4-26B-A4B-it-qat-assistant-MTP-Q8_0-GGUF) in LM Studio.
+
+The test system featured an Intel Core i7-11700K, 64 GB of DDR4 memory, and an EVGA NVIDIA GeForce RTX 3080 Ti. It performed surprisingly well, averaging approximately 70 tokens per second while VRAM usage remained stable below 10 GB. 
 
 Practical guidance:
 - `RTX 3080 Ti 12 GB`: mainly suitable for `8B` models, and borderline for some `12B` setups.
