@@ -120,25 +120,27 @@ I recently tested Gemma 4 12B QAT with a `16K` context window and speculative de
 
 ### Benchmark results — Gemma 4 12B QAT on RTX 3080 Ti
 
-These results were measured using the 6-bit MLX variant of Gemma 4 12B QAT, with speculative decoding enabled enabled, a 16K model context, and approximately 9.5 GB of VRAM usage.
+These results were measured using Gemma 4 12B QAT in LM Studio with speculative decoding enabled, a 16K context, and approximately 9.5 GB of VRAM usage on an Nvidia GeForce RTX 3080 Ti. The results should be treated as preliminary observations rather than definitive performance claims.
 
-| Validation | Cache-buster | Knowledge graph | Total time | Avg. turn | Facts retained | Fact probes | Validation probes | Entity errors | State errors |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Validation | Cache-buster | Knowledge graph | Total time | Avg. turn | Facts retained | Fact probes | Valid corrections | Entity errors | State errors |
+|:----------:|:------------:|:---------------:|-----------:|----------:|---------------:|------------:|------------------:|--------------:|-------------:|
 | Off | Off | Off | 0m 18s | 0.38s | 0% | 0/5 | — | 3 | 2 |
-| Off | On | Off | 0m 24s | 0.49s | 0% | 0/5 | — | 3 | 2 |
-| Off | Off | On | 1m 16s | 1.52s | 100% | 5/5 | — | 0 | 0 |
-| On | Off | On | 1m 44s | 2.09s | 100% | 5/5 | 4/4 | 0 | 0 |
+| Off | Off | On  | 1m 16s | 1.52s | 100% | 5/5 | — | 0 | 0 |
+| Off | On  | Off | 0m 24s | 0.49s | 0% | 0/5 | — | 3 | 2 |
+| On  | Off | Off | 0m 52s | 1.05s | 0% | 0/5 | 2/4 | 3 | 2 |
+| On  | Off | On  | 1m 44s | 2.09s | 100% | 5/5 | 4/4 | 0 | 0 |
 
-#### Preliminary conclusions
+#### Preliminary observations
 
-- Knowledge-graph injection had the largest measurable effect. Fact retention increased from 0% to 100%, with all entity and state errors eliminated.
-- Validation correctly replaced all four deliberately invalid responses. All four validation probes passed after replacement.
-- Validation did not improve fact retention in this run because knowledge-graph injection had already achieved 100% retention. It did add protection against explicit rule violations.
-- Enabling validation increased total runtime from 1m 16s to 1m 44s when the knowledge graph was enabled.
-- Cache-busting did not improve retention in this comparison. With the knowledge graph and validation disabled, it increased total runtime from 18 to 24 seconds while producing exactly the same result.
+- Knowledge-graph injection was associated with substantially better fact retention in these runs. Without it, none of the five fact probes passed; with it enabled, all five passed.
+- These results do not establish that knowledge-graph injection will produce the same improvement with other models, stories, context sizes, hardware, or benchmark runs.
+- Validation checks explicit rules; it does not restore historical facts that are no longer present in the model context. Enabling validation without the knowledge graph therefore did not improve fact retention.
+- With validation enabled and the knowledge graph disabled, the validator detected all four deliberate violations but produced only two usable corrections. Two REPLACE decisions contained no usable replacement text and were handled using the fail-closed response.
+- With validation and knowledge-graph injection both enabled, all four deliberate violations were corrected successfully in this run.
+- More repeated tests are required to determine whether knowledge-graph context consistently improves validation or whether the difference between two and four valid corrections was caused by run-to-run variation.
+- Cache-busting produced no measurable quality improvement in the tested configuration. It increased total runtime from 18 to 24 seconds while producing the same fact-retention and error scores.
 
-Based on these preliminary results, the current recommendation is to disable cache-busting. The feature will remain available because broader testing across more models, backends, and context sizes is needed before deciding whether it should be removed.
-
+Based on these limited results, the provisional recommendation is to disable cache-busting. The feature remains available and configurable because broader testing with additional models, backends, context sizes, and repeated runs is needed before deciding whether it should be removed.
 
 Practical guidance:
 - `RTX 3080 Ti 12 GB`: mainly suitable for `8B` models, and borderline for some `12B` setups.
