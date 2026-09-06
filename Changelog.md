@@ -1,3 +1,8 @@
+### 1.3.4
+- Added a responsive server-rendered web interface for starting, continuing, and permanently stopping story sessions on mobile, tablet, and desktop.
+- Added adjustable single/dual-column and normal/maximized reading layouts, automatic positioning at the latest exchange, and duplicate-submit protection while a response is being generated.
+
+
 ### 1.3.3
 - Improved benchmark validation so rule violations are replaced with corrected story text, and expanded the documented benchmark comparison across validation, cache-buster, and knowledge-graph configurations.
 
