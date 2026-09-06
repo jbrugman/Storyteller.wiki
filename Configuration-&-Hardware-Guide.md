@@ -102,7 +102,7 @@ It is meant as a quick "is this worth trying on my machine?" reference, not as a
 | `Qwen3-8B`                |       8.2B | Yes                       | Yes                             | Yes                                | Yes                                | Good entry-level choice                                                                 |
 | `Llama-3.1-8B-Instruct`   |         8B | Yes                       | Yes                             | Yes                                | Yes                                | Safe and practical                                                                      |
 | `Granite-3.1-8B-Instruct` |         8B | Yes                       | Yes                             | Yes                                | Yes                                | Good compact alternative                                                                |
-| `Gemma-4-12B-QAT`         |        12B | Maybe                     | Yes                             | Yes                                | Yes                                | Strong option, but `12 GB` VRAM is tight                                                |
+| `Gemma-4-12B-QAT` | 12B | Yes — tested at `16K`, using approximately `9.5 GB` VRAM and averaging around `70 tok/s` with speculative decoding | Yes | Yes | Yes | Runs very well on an RTX 3080 Ti; a strong practical option for 12 GB GPUs |
 | `Gemma-4-26B-A4B`         |    26B A4B | No                        | Maybe                           | Maybe                              | Yes                                | Very strong option on higher-memory Apple Silicon, but too heavy for smaller GPU setups |
 
 Interpretation:
