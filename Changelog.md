@@ -1,3 +1,9 @@
+### 1.3.5
+- Added an optional infinite-session mode that keeps a story out of inactivity cleanup until the normal timeout is restored.
+- Added an Undo control that atomically removes the latest prompt and response from the active web story.
+- Added /export -zip to the CLI and transactional session ZIP import/export to the web application for transferring history and derived memory between them.
+
+
 ### 1.3.4
 - Added a responsive server-rendered web interface for starting, continuing, and permanently stopping story sessions on mobile, tablet, and desktop.
 - Added adjustable single/dual-column and normal/maximized reading layouts, automatic positioning at the latest exchange, and duplicate-submit protection while a response is being generated.
