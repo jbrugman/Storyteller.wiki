@@ -118,7 +118,27 @@ On an Apple Silicon machine with enough unified memory, especially `64 GB`, `Gem
 
 I recently tested Gemma 4 12B QAT with a `16K` context window and speculative decoding enabled. The speculative-decoding setup used [Janvitos/gemma-4-26B-A4B-it-qat-assistant-MTP-Q8_0-GGUF](https://huggingface.co/Janvitos/gemma-4-26B-A4B-it-qat-assistant-MTP-Q8_0-GGUF) in LM Studio.
 
-The test system featured an Intel Core i7-11700K, 64 GB of DDR4 memory, and an EVGA NVIDIA GeForce RTX 3080 Ti. It performed surprisingly well, averaging approximately 70 tokens per second while VRAM usage remained stable below 10 GB. 
+### Benchmark results — Gemma 4 12B QAT on RTX 3080 Ti
+
+These results were measured using the 6-bit MLX variant of Gemma 4 12B QAT, with speculative decoding enabled enabled, a 16K model context, and approximately 9.5 GB of VRAM usage.
+
+| Validation | Cache-buster | Knowledge graph | Total time | Avg. turn | Facts retained | Fact probes | Validation probes | Entity errors | State errors |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Off | Off | Off | 0m 18s | 0.38s | 0% | 0/5 | — | 3 | 2 |
+| Off | On | Off | 0m 24s | 0.49s | 0% | 0/5 | — | 3 | 2 |
+| Off | Off | On | 1m 16s | 1.52s | 100% | 5/5 | — | 0 | 0 |
+| On | Off | On | 1m 44s | 2.09s | 100% | 5/5 | 4/4 | 0 | 0 |
+
+#### Preliminary conclusions
+
+- Knowledge-graph injection had the largest measurable effect. Fact retention increased from 0% to 100%, with all entity and state errors eliminated.
+- Validation correctly replaced all four deliberately invalid responses. All four validation probes passed after replacement.
+- Validation did not improve fact retention in this run because knowledge-graph injection had already achieved 100% retention. It did add protection against explicit rule violations.
+- Enabling validation increased total runtime from 1m 16s to 1m 44s when the knowledge graph was enabled.
+- Cache-busting did not improve retention in this comparison. With the knowledge graph and validation disabled, it increased total runtime from 18 to 24 seconds while producing exactly the same result.
+
+Based on these preliminary results, the current recommendation is to disable cache-busting. The feature will remain available because broader testing across more models, backends, and context sizes is needed before deciding whether it should be removed.
+
 
 Practical guidance:
 - `RTX 3080 Ti 12 GB`: mainly suitable for `8B` models, and borderline for some `12B` setups.
