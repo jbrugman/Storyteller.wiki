@@ -1,3 +1,7 @@
+### 1.3.3
+- Improved benchmark validation so rule violations are replaced with corrected story text, and expanded the documented benchmark comparison across validation, cache-buster, and knowledge-graph configurations.
+
+
 ### 1.3.2
 - Prevented /graph -fill and automatic turn-based knowledge-graph extraction from overwriting each other's updates.
 
