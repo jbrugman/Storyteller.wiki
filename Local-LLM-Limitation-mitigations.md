@@ -11,7 +11,7 @@ This document maps the **Big 5 Local LLM Limitations** directly to the design pa
 | **1. Entity Contagion & Drift** | High | ⚠️ **Actively, but Partially Mitigated** | Canonical context, selectively injected authoritative knowledge-graph facts, and synchronous validation (`ALLOW` / `REPLACE`). |
 | **2. Lexical Corruption & Quantization Noise** | Medium | ❌ **Not Mitigated (Backend Dependent)** | No lexical correction; output quality depends on the selected model, quantization method, inference backend, and decoding configuration. |
 | **3. Context Degradation ("Lost in the Middle")** | High | ✅ **Actively Mitigated** | Multi-layer memory shaping, selective graph grounding, and single-system-prompt stacking. |
-| **4. Instruction Drift & Guardrail Degradation** | Critical | ⚠️ **Best-Effort Mitigation** | Transient cache-buster reset requests, user-triggered reset/undo actions, and JSON Schema-constrained validation when supported. |
+| **4. Instruction Drift & Guardrail Degradation** | Critical | ⚠️ **Best-Effort Mitigation** | user-triggered reset/undo actions, and JSON Schema-constrained validation when supported. |
 | **5. Context Saturation & Overhead** | Critical | ✅ **Actively Mitigated** | Fixed turn-window limits, selective graph retrieval, and the sequential `DerivedMemoryTaskQueue`. |
 
 ---
@@ -107,6 +107,8 @@ Because model output is probabilistic, instruction drift cannot be eliminated en
    The changed prefix prevents exact-prefix cache reuse for that individual request on cache-sensitive OpenAI-compatible backends. It does not flush the backend’s cache, modify persistent model state, or guarantee that later requests will follow the rules more closely.
 
    The matched cache-buster comparisons showed no quality improvement. For Gemma 4 26B A4B, retention remained at 20% while total time increased from 1m 09s to 1m 48s. For Gemma 4 12B QAT, retention remained at 0% while total time increased from 18 to 24 seconds. This evidence is limited to two models and one fixed scenario, so cache-busting remains available pending broader testing. The provisional recommendation is to disable it with cacheBuster.enabled=false. 
+
+   ** In version 2.0.0 the cache-buster has been removed, it did not show any improvements. **
    
    It has not been removed yet because it did affect the generated output in a few cases, although those differences were minor and did not produce a meaningful improvement in the benchmark scores.
 
