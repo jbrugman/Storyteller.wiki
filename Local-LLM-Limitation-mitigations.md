@@ -108,10 +108,8 @@ Because model output is probabilistic, instruction drift cannot be eliminated en
 
    The matched cache-buster comparisons showed no quality improvement. For Gemma 4 26B A4B, retention remained at 20% while total time increased from 1m 09s to 1m 48s. For Gemma 4 12B QAT, retention remained at 0% while total time increased from 18 to 24 seconds. This evidence is limited to two models and one fixed scenario, so cache-busting remains available pending broader testing. The provisional recommendation is to disable it with cacheBuster.enabled=false. 
 
-   ** In version 2.0.0 the cache-buster has been removed, it did not show any improvements. **
+   **In version 2.0.0 the cache-buster has been removed, it did not show any improvements.**
    
-   It has not been removed yet because it did affect the generated output in a few cases, although those differences were minor and did not produce a meaningful improvement in the benchmark scores.
-
 2. **User-Triggered Resets:** `Ctrl-W` sends the same transient reset request without modifying `history.json`. When a persisted turn is available, `Ctrl-U` removes the most recent turn, sends the reset request, and restores the removed user prompt to the input buffer for editing and retrying.
 
 3. **Structured Validator Output:** When validation is enabled, `ValidationClient` requests a constrained JSON Schema response containing an `ALLOW` or `REPLACE` decision.
