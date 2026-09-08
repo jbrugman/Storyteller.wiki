@@ -1,3 +1,24 @@
+### 2.0.0
+- Replaced the CLI's file-backed runtime state with the shared H2 session store. This is a breaking storage change: the CLI no longer uses the former `memory/` files as its live persistence format; existing files are imported once when applicable.
+- Moved H2, the SQL schema, repository contracts, JDBC implementations, and session bundle records into the reusable `storyteller-db` module.
+- Migrated CLI history, summaries, canonical state, turn state, and knowledge graph to the shared H2 session store, with a one-time import of existing file-backed CLI state.
+- Added resuming an infinite web session by its displayed session ID from another browser.
+- Removed the ineffective cache-buster requests and their configuration and benchmark options.
+- Added one-turn references to up to three older story exchanges from the web interface.
+- Added CLI selection of an existing shared H2 session with `--session <session-id>`; without it, the fixed CLI
+  session remains the default.
+- Added built-in HTTPS support to the API and web interface, with automatically generated and renewed certificates signed by a reusable local certificate authority.
+- Improved removal of leaked model reasoning, including multiline content and alternative thinking/channel tag formats.
+- Added web editing for the system prompt, fixed protagonists, rules, and validated knowledge graph, including
+  fixed-protagonist YAML validation and portable ZIP import and export.
+- Added H2-backed background refresh of mid-term history, long-term history, and canonical state, plus a read-only web
+  History page for inspecting the generated summaries and canonical state.
+- Added web image support for vision models, with paste and file selection, session thumbnails, H2 persistence, and portable ZIP import and export.
+- Added automatic per-session turn-based knowledge-graph updates to API and web story turns.
+- Disabled reasoning through LM Studio's native API for validation and derived-state generation; normal story turns
+  retain the model's configured reasoning behavior.
+
+
 ### 1.3.6
 - Added incremental web story loading: the newest five exchanges are rendered initially and older exchanges load in five-exchange pages when scrolling upward.
 - Added centralized server-side normalization and validation for web and JSON API text input.
