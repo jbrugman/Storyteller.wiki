@@ -1,3 +1,6 @@
+### 2.0.2
+- Corrected the memory model configuration key from `memory.chat` to `memory.http.model`.
+
 ### 2.0.1
 - Added optional `memory.chat`, `memory.http.url`, and `memory.http.apikey` settings for the shared background-memory
   client used by long-term history, recent history, canonical state, and knowledge-graph generation. Empty settings
