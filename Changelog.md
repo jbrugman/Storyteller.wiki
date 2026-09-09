@@ -1,3 +1,12 @@
+### 2.0.1
+- Added optional `memory.chat`, `memory.http.url`, and `memory.http.apikey` settings for the shared background-memory
+  client used by long-term history, recent history, canonical state, and knowledge-graph generation. Empty settings
+  fall back to `model.chat`, `backend.http.url`, and `backend.http.apiKey`.
+- Restricted `graph.generation.transport` to the shared memory client. Main story generation and validation always use
+  the OpenAI-compatible backend client, allowing the validator to retain reasoning independently of memory transport.
+- BUGFIX: Prevent infinite sessions and their dependent data from being deleted, including through the Stop story action.
+
+
 ### 2.0.0
 - Replaced the CLI's file-backed runtime state with the shared H2 session store. This is a breaking storage change: the CLI no longer uses the former `memory/` files as its live persistence format; existing files are imported once when applicable.
 - Moved H2, the SQL schema, repository contracts, JDBC implementations, and session bundle records into the reusable `storyteller-db` module.
