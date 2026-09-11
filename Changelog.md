@@ -1,3 +1,8 @@
+### 2.0.5
+- LM Studio background-memory requests now use the normal OpenAI-compatible `/v1/chat/completions` endpoint with
+  `reasoning_effort: "none"`; the separate native client and memory-transport configuration have been removed, while
+  story generation and validation remain unchanged.
+
 ### 2.0.4
 - Added Google Gemini Cloud support through Gemini's OpenAI-compatible endpoint. Storyteller automatically detects
   Google endpoints and omits the unsupported `top_k`, `min_p`, and `repeat_penalty` sampler fields. For a custom
