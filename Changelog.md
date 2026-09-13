@@ -1,3 +1,14 @@
+### 2.0.7
+- Added compact Story settings actions to generate a minimal empty graph, rebuild the graph from the saved
+  **Fixed protagonists**, or remove only turn-based facts and entities. Graph actions first validate and save the
+  submitted settings, and warn before replacing or removing existing graph data.
+- Fixed-protagonist graph generation now identifies the saved definitions as the complete source to process, preventing
+  models from incorrectly waiting for separate story context.
+- Resetting turn-based graph data now forces one graph extraction after the next completed turn, including when undo
+  leaves fewer turns than the configured extraction batch size.
+- Renamed `PromptResourceLoader` to `PromptLoader` to reflect that story prompts may come from the active H2 session,
+  while fixed prompt templates may still come from configured files or bundled resources.
+
 ### 2.0.6
 - Added a Responses-first OpenAI-compatible facade with separate route packages and a per-endpoint cached Chat
   Completions fallback for backends that return HTTP 404, 405, or 501 from `/v1/responses`. Chat and memory backends
