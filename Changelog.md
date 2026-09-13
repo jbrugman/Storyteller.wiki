@@ -1,3 +1,10 @@
+### 2.0.6
+- Added a Responses-first OpenAI-compatible facade with separate route packages and a per-endpoint cached Chat
+  Completions fallback for backends that return HTTP 404, 405, or 501 from `/v1/responses`. Chat and memory backends
+  are detected independently when they use different URLs.
+- Prevent turn-based graph extraction from treating travel, visits, or temporary location as `LIVES` or `LIVES_WITH`;
+  residence remains fixed/manual graph data, while current location remains canonical state.
+
 ### 2.0.5
 - LM Studio background-memory requests now use the normal OpenAI-compatible `/v1/chat/completions` endpoint with
   `reasoning_effort: "none"`; the separate native client and memory-transport configuration have been removed, while
