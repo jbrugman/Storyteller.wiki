@@ -1,3 +1,12 @@
+### 2.0.8
+- Background-memory clients now detect oMLX through the configured server's `/v1/models` response and add
+  `chat_template_kwargs.enable_thinking=false`; `reasoning_effort=none` alone does not disable Gemma 4 thinking in
+  oMLX. Detection uses the independently configured memory server.
+- Added optional per-request model-usage logging for chat, validation, long-term memory, short-term memory, canonical
+  state, turn-based knowledge-graph extraction, and manual knowledge-graph fill. Enable it with
+  `logging.modelUsage=true`; each completed request reports the output-token and thinking-token counts returned by the
+  model server without logging story content.
+
 ### 2.0.7
 - Added compact Story settings actions to generate a minimal empty graph, rebuild the graph from the saved
   **Fixed protagonists**, or remove only turn-based facts and entities. Graph actions first validate and save the
