@@ -41,11 +41,12 @@ Then open a browser and go to `http://localhost:7070` or `https://localhost:7443
 # Native GraalVM Build
 Storyteller supports native compilation for both the CLI as the API:
 ```bash
-mvn -Pnative -DskipTests package`
+mvn -Pnative -DskipTests package
+
 mvn -pl storyteller-api -am -Pnative-api -DskipTests package
 ```
 
 Run the compiled native executable:
 ```bash
-./storyteller-api/target/storyteller-api`
+./storyteller-api/target/storyteller-api
 ```
