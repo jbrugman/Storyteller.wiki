@@ -1,3 +1,7 @@
+### 2.0.9
+- Added a simple web/API action to edit a persisted assistant response text directly in H2. The edit is a direct user
+  change: it does not call the model, run validation, apply story rules, or refresh derived memory/knowledge graph data.
+
 ### 2.0.8
 - Background-memory clients now detect oMLX through the configured server's `/v1/models` response and add
   `chat_template_kwargs.enable_thinking=false`; `reasoning_effort=none` alone does not disable Gemma 4 thinking in
