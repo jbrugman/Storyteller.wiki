@@ -1,3 +1,8 @@
+### 2.0.12
+- Added the option to use MySQL as database backend instead of the default H2. 
+- Added a more elaborated example in the fixed_protagonists.yml file to show how to define a more complex story world with multiple characters, locations, and items.
+- Optional encrypt your database content using  `database.encryption.key` in the `application.config` file.
+
 ### 2.0.11
 - Improved mid-term memory and canonical state so the data is not repeated over the knowledge base and summary.
 - Added a new dial to set the chat temperature for your story, so the LLM gets more or less creative in its responses. 
