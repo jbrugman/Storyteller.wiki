@@ -1,3 +1,6 @@
+### 2.1.1
+- Added themes. Choose default (brown), dark-ski-fi (black-neon), nature (green) or ocean (blue).
+
 ### 2.1.0
 - Added remaining missing API endpoints so external clients can fully manage story sessions, including memory and graph.
 - Added a small react-based front-end web interface example to demonstrate the API endpoints and provide a simple web-based story interface.
