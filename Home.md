@@ -2,6 +2,8 @@
 
 **Note** This project was set-up to help me learn more about LLM application design, prompting, memory shaping, and validation behavior, not to spend most of the project inside framework infrastructure. In the end it became part of a short [blog-post](https://jdriven.com/blog/2026/07/llm-storyteller) I've written.
 
+## Wireframe demo
+https://jbrugman.github.io/Storyteller/settings.html
 
 **Storyteller** is a framework-light Java CLI storytelling application that communicates with OpenAI-compatible chat endpoints (running locally or remotely via backends like LM Studio, Jan.ai, llama-server, or mlx-vlm).
 
