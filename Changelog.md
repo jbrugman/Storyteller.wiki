@@ -1,3 +1,10 @@
+### 2.1.7
+- Fixed the web interface and HTTP API collecting knowledge-graph facts without using them. Previously, only the CLI used these facts to guide story generation and validation.
+- Story prompts now include relevant facts about entities mentioned in the user’s prompt. Validation prompts also include facts about entities mentioned in the draft response.
+- Reuses the graph already loaded for the turn, with no extra database queries. Setting graph.enabled=false disables fact injection, matching the CLI.
+- Invalid stored graphs no longer interrupt a turn; generation continues without graph facts. Prompts that mention no known entities remain unchanged.
+- Added a per-session knowledge-graph toggle to both the built-in web interface and the React front-end.
+
 ### 2.1.6
 - Aligned the React front-end example with the built-in JTE web interface: 
   image prompts (pick, paste, preview, and lightbox), undo, response editing, export, knowledge-graph editing with its graph tools, and the model-unavailable dialog.
