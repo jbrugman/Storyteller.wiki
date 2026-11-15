@@ -1,3 +1,10 @@
+### 2.2.0
+- Added a rolling context mode. A request is now assembled from the model's context window instead of a message count:
+  the prompts, canonical state, summaries and the current turn always go out, and as many whole recent turns as the
+  window leaves room for follow. Older turns roll off and reach the model through their summaries, so a smaller model
+  keeps a long story without sending all of it.
+- Some bugfixes in the origin context when running the application on another server.
+
 ### 2.1.8
 - Kept the static wireframe aligned with the built-in interface. Its settings page now shows the Response generation 
   (streaming and validation) and the Knowledge graph option, matching the production template, its order and its default choices.
