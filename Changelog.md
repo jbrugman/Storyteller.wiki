@@ -1,3 +1,7 @@
+### 2.2.1
+- Dependencies updated.
+- Added a pulldown menu to choose your models. Default is the one in the application.config.
+
 ### 2.2.0
 - Added a rolling context mode. A request is now assembled from the model's context window instead of a message count:
   the prompts, canonical state, summaries and the current turn always go out, and as many whole recent turns as the
